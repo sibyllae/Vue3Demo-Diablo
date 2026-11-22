@@ -1,43 +1,74 @@
 <template>
-  <div class="runeword-card card" :id="`runeword-${runeword.id}`">
+  <article class="runeword-card card" :class="{ 'runeword-card--collected': collected }">
     <div class="runeword-header">
-      <div>
-        <h3 class="runeword-name">{{ isZH ? runeword.nameTW : runeword.name }}</h3>
-        <p class="runeword-name-tw" v-if="isZH">{{ runeword.name }}</p>
+      <div class="runeword-titles">
+        <div class="title-row">
+          <h3 class="runeword-name">{{ isZH ? runeword.nameTW : runeword.name }}</h3>
+          <span
+            v-if="runeword.patch"
+            class="patch-badge tabular-nums"
+            :class="{
+              'patch-badge--rotw': runeword.patch === 'RotW',
+              'patch-badge--34': runeword.patch === '3.4',
+            }"
+          >
+            {{ runeword.patch }}
+          </span>
+        </div>
+        <p v-if="isZH" class="runeword-subname">{{ runeword.name }}</p>
       </div>
-      <span class="runeword-level">Lv {{ runeword.level }}</span>
+
+      <div class="meta-badges tabular-nums">
+        <span class="socket-badge">{{ t('runewords.sockets', { count: runeword.sockets }) }}</span>
+        <span class="level-badge">Lv {{ runeword.level }}</span>
+        <button
+          type="button"
+          class="chronicle-rw-btn"
+          :class="{ active: collected }"
+          :aria-pressed="collected"
+          :aria-label="`${t('chronicle.mark')}: ${runeword.name}`"
+          :title="t('chronicle.mark')"
+          @click="$emit('toggle-collected', runeword.id)"
+        >
+          {{ collected ? '✓' : '+' }}
+        </button>
+      </div>
     </div>
 
-    <!-- Rune sequence -->
+    <!-- Clickable Rune Sequence -->
     <div class="rune-sequence">
-      <span
-        v-for="(rune, idx) in runeword.runes"
-        :key="idx"
+      <button
+        v-for="(runeName, idx) in runeword.runes"
+        :key="`${runeword.id}-${runeName}-${idx}`"
+        type="button"
         class="rune-chip"
+        @click="$emit('inspect-rune', runeName)"
       >
-        {{ rune }}
-      </span>
+        {{ runeName }}
+      </button>
     </div>
 
-    <!-- Item types -->
+    <!-- Item Bases -->
     <div class="item-types">
       <span
-        v-for="(type, idx) in runeword.itemTypes"
-        :key="idx"
+        v-for="typeLabel in runeword.itemTypes[langKey]"
+        :key="typeLabel"
         class="item-type-tag"
       >
-        {{ type }}
+        {{ typeLabel }}
       </span>
     </div>
 
-    <!-- Expandable properties -->
+    <!-- Properties Disclosure -->
     <button
+      type="button"
       class="properties-toggle"
       :class="{ expanded: isExpanded }"
-      @click="isExpanded = !isExpanded"
-      :id="`runeword-toggle-${runeword.id}`"
+      :aria-expanded="isExpanded"
+      :aria-controls="panelId"
+      @click="localExpanded = !localExpanded"
     >
-      <span>{{ t('runewords.details') }}</span>
+      <span>{{ isExpanded ? t('runewords.hideDetails') : t('runewords.details') }}</span>
       <svg
         class="toggle-icon"
         viewBox="0 0 24 24"
@@ -46,194 +77,268 @@
         fill="none"
         stroke="currentColor"
         stroke-width="2"
+        aria-hidden="true"
       >
-        <path d="M6 9l6 6 6-6"/>
+        <path d="M6 9l6 6 6-6" />
       </svg>
     </button>
 
-    <Transition name="expand">
-      <ul v-if="isExpanded" class="properties-list">
+    <div v-show="isExpanded" :id="panelId" class="properties-panel">
+      <ul class="properties-list">
         <li
-          v-for="(prop, idx) in runeword.properties"
-          :key="idx"
+          v-for="prop in runeword.properties[langKey]"
+          :key="prop"
           class="property-item"
         >
-          <span class="property-bullet">✦</span>
-          {{ prop }}
+          <span class="property-bullet" aria-hidden="true">✦</span>
+          <span>{{ prop }}</span>
         </li>
       </ul>
-    </Transition>
-  </div>
+    </div>
+  </article>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, watch, useId } from 'vue'
 import { useI18n } from '../composables/useI18n.js'
 
-const { t, isZH } = useI18n()
-
-defineProps({
+const { runeword, forceExpanded = false, collected = false } = defineProps({
   runeword: {
     type: Object,
     required: true,
   },
+  forceExpanded: {
+    type: Boolean,
+    default: false,
+  },
+  collected: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const isExpanded = ref(false)
+defineEmits(['inspect-rune', 'toggle-collected'])
+
+const { t, isZH, langKey } = useI18n()
+const panelId = useId()
+const localExpanded = ref(forceExpanded)
+
+watch(
+  () => forceExpanded,
+  (val) => {
+    localExpanded.value = val
+  },
+)
+
+const isExpanded = computed(() => localExpanded.value)
 </script>
 
 <style scoped>
 .runeword-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: 12px;
 }
 
 .runeword-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.runeword-titles {
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .runeword-name {
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: 1.18rem;
   font-weight: 700;
   color: var(--color-gold-bright);
-  letter-spacing: 0.04em;
+  line-height: 1.25;
 }
 
-.runeword-name-tw {
-  font-size: 0.88rem;
+.runeword-subname {
+  font-size: 0.82rem;
   color: var(--color-text-muted);
   margin-top: 2px;
 }
 
-.runeword-level {
-  font-family: var(--font-display);
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--color-red-bright);
-  background: rgba(196, 30, 58, 0.1);
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(196, 30, 58, 0.2);
-  white-space: nowrap;
+.patch-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  color: #a9e3ff;
+  background: rgba(56, 152, 226, 0.16);
+  border: 1px solid rgba(56, 152, 226, 0.35);
 }
 
-/* Rune sequence */
+.patch-badge--rotw {
+  color: #e4b8ff;
+  background: rgba(168, 85, 247, 0.18);
+  border-color: rgba(192, 132, 252, 0.45);
+}
+
+.patch-badge--34 {
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+.runeword-card--collected {
+  box-shadow: var(--specular-top), 0 0 0 1px rgba(212, 175, 55, 0.35), var(--shadow-sm);
+}
+
+.chronicle-rw-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--color-border-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.chronicle-rw-btn:hover {
+  color: var(--color-gold-bright);
+  border-color: var(--color-border-hover);
+}
+
+.chronicle-rw-btn.active {
+  color: #0b0907;
+  background: var(--color-gold-bright);
+  border-color: transparent;
+}
+
+.meta-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.socket-badge {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--color-border-subtle);
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+}
+
+.level-badge {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #ff9ba8;
+  background: rgba(180, 28, 48, 0.16);
+  border: 1px solid rgba(196, 30, 58, 0.3);
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+}
+
 .rune-sequence {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: 6px;
 }
 
 .rune-chip {
   font-family: var(--font-display);
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--color-gold);
-  background: linear-gradient(135deg, rgba(196, 160, 50, 0.12), rgba(196, 160, 50, 0.04));
-  border: 1px solid var(--color-border-hover);
-  padding: 4px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-gold-bright);
+  background: rgba(212, 175, 55, 0.1);
+  border: 1px solid var(--color-border);
+  padding: 4px 10px;
   border-radius: var(--radius-sm);
-  letter-spacing: 0.03em;
   transition: all var(--transition-fast);
 }
 
-.runeword-card:hover .rune-chip {
-  border-color: var(--color-gold-dim);
-  box-shadow: 0 0 8px rgba(212, 175, 55, 0.15);
+.rune-chip:hover {
+  background: rgba(212, 175, 55, 0.22);
+  border-color: var(--color-gold-bright);
+  transform: translateY(-1px);
 }
 
-/* Item types */
 .item-types {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: 6px;
 }
 
 .item-type-tag {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
+  font-size: 0.74rem;
+  color: var(--color-text-secondary);
   background: rgba(255, 255, 255, 0.04);
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-subtle);
 }
 
-/* Properties toggle */
 .properties-toggle {
+  margin-top: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: var(--space-sm) 0;
-  font-size: 0.88rem;
+  padding-top: 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
   color: var(--color-text-secondary);
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-subtle);
   transition: color var(--transition-fast);
 }
 
 .properties-toggle:hover {
-  color: var(--color-gold);
+  color: var(--color-gold-bright);
 }
 
 .toggle-icon {
-  transition: transform var(--transition-normal);
+  transition: transform var(--transition-fast);
 }
 
 .properties-toggle.expanded .toggle-icon {
   transform: rotate(180deg);
 }
 
-/* Properties list */
+.properties-panel {
+  padding-top: 4px;
+}
+
 .properties-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 0;
-  margin: 0;
+  gap: 5px;
 }
 
 .property-item {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: var(--color-text-secondary);
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .property-bullet {
-  color: var(--color-gold-dim);
-  font-size: 0.7rem;
-  margin-top: 4px;
+  color: var(--color-gold);
+  font-size: 0.68rem;
+  margin-top: 3px;
   flex-shrink: 0;
-}
-
-/* Expand transition */
-.expand-enter-active {
-  transition: all 0.35s var(--ease-out);
-  overflow: hidden;
-}
-
-.expand-leave-active {
-  transition: all 0.25s var(--ease-out);
-  overflow: hidden;
-}
-
-.expand-enter-from,
-.expand-leave-to {
-  opacity: 0;
-  max-height: 0;
-  transform: translateY(-8px);
-}
-
-.expand-enter-to,
-.expand-leave-from {
-  opacity: 1;
-  max-height: 600px;
-  transform: translateY(0);
 }
 </style>

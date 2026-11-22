@@ -1,74 +1,138 @@
 <template>
-  <header
-    class="app-header"
-    :class="{ 'header-scrolled': isScrolled }"
-  >
-    <div class="header-inner container">
-      <a href="#" class="header-brand" id="header-logo">
-        <img :src="logoUrl" alt="D2R Logo" class="header-logo" />
-        <span class="header-title">D2R 攻略網</span>
-      </a>
-      <nav class="header-nav" id="header-nav">
-        <a href="#runes" class="nav-link" id="nav-runes">{{ t('nav.runes') }}</a>
-        <a href="#runewords" class="nav-link" id="nav-runewords">{{ t('nav.runewords') }}</a>
-        <a
-          href="https://github.com/sibyllae/Vue3Demo-Diablo"
-          target="_blank"
-          rel="noopener"
-          class="nav-link nav-link--external"
-          id="nav-github"
-        >
-          GitHub
-          <svg class="icon-external" viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
-            <path d="M3.75 2h3.5a.75.75 0 010 1.5H4.56l7.22 7.22a.75.75 0 11-1.06 1.06L3.5 4.56v2.69a.75.75 0 01-1.5 0v-3.5A1.75 1.75 0 013.75 2z"/>
-          </svg>
+  <header class="app-header" :class="{ 'header-scrolled': isScrolled }">
+    <div class="header-shell container">
+      <div class="header-pill">
+        <a href="#hero" class="header-brand">
+          <img :src="logoUrl" alt="D2R Logo" class="header-logo" width="36" height="36" />
+          <span class="header-title">{{ t('brand.name') }}</span>
         </a>
-        <button class="lang-toggle" @click="toggleLocale">
-          {{ t('lang.toggle') }}
-        </button>
-      </nav>
-      <button
-        class="mobile-menu-btn"
-        :class="{ active: mobileOpen }"
-        @click="mobileOpen = !mobileOpen"
-        id="mobile-menu-toggle"
-        aria-label="Toggle navigation"
-      >
-        <span></span>
-        <span></span>
-        <span></span>
-      </button>
-    </div>
 
-    <!-- Mobile nav drawer -->
-    <Transition name="slide-down">
-      <nav v-if="mobileOpen" class="mobile-nav" id="mobile-nav">
-        <a href="#runes" class="nav-link" @click="mobileOpen = false">{{ t('nav.runes') }}</a>
-        <a href="#runewords" class="nav-link" @click="mobileOpen = false">{{ t('nav.runewords') }}</a>
-        <a href="https://github.com/sibyllae/Vue3Demo-Diablo" target="_blank" rel="noopener" class="nav-link">GitHub</a>
-        <button class="nav-link" @click="toggleLocale">{{ t('lang.toggle') }}</button>
-      </nav>
-    </Transition>
+        <nav class="header-nav" :aria-label="t('brand.name')">
+          <a
+            v-for="item in navItems"
+            :key="item.id"
+            :href="`#${item.id}`"
+            class="nav-link"
+            :class="{ active: activeSection === item.id }"
+          >
+            {{ t(item.labelKey) }}
+          </a>
+        </nav>
+
+        <div class="header-actions">
+          <a
+            href="https://github.com/sibyllae/Vue3Demo-Diablo"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="icon-btn"
+            aria-label="GitHub Repository"
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"
+              />
+            </svg>
+          </a>
+
+          <button type="button" class="lang-toggle" @click="toggleLocale">
+            {{ t('lang.toggle') }}
+          </button>
+
+          <button
+            type="button"
+            class="mobile-menu-btn"
+            :class="{ active: mobileOpen }"
+            :aria-expanded="mobileOpen"
+            :aria-controls="mobileNavId"
+            :aria-label="t('nav.menuToggle')"
+            @click="mobileOpen = !mobileOpen"
+          >
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </div>
+
+      <Transition name="slide-down">
+        <nav v-if="mobileOpen" :id="mobileNavId" class="mobile-nav">
+          <a
+            v-for="item in navItems"
+            :key="item.id"
+            :href="`#${item.id}`"
+            class="mobile-nav-link"
+            :class="{ active: activeSection === item.id }"
+            @click="mobileOpen = false"
+          >
+            {{ t(item.labelKey) }}
+          </a>
+        </nav>
+      </Transition>
+    </div>
   </header>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, useId } from 'vue'
 import { useI18n } from '../composables/useI18n.js'
-
 import logoUrl from '../assets/logo.svg'
 
 const { t, toggleLocale } = useI18n()
+const mobileNavId = useId()
+
+const navItems = [
+  { id: 'runes', labelKey: 'nav.runes' },
+  { id: 'runewords', labelKey: 'nav.runewords' },
+  { id: 'matcher', labelKey: 'nav.matcher' },
+  { id: 'cube', labelKey: 'nav.cube' },
+  { id: 'guide', labelKey: 'nav.guide' },
+]
 
 const isScrolled = ref(false)
 const mobileOpen = ref(false)
+const activeSection = ref('runes')
+
+let observer = null
 
 const onScroll = () => {
-  isScrolled.value = window.scrollY > 40
+  isScrolled.value = window.scrollY > 24
 }
 
-onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))
-onUnmounted(() => window.removeEventListener('scroll', onScroll))
+const onKeydown = (e) => {
+  if (e.key === 'Escape' && mobileOpen.value) {
+    mobileOpen.value = false
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('keydown', onKeydown)
+  onScroll()
+
+  const sections = navItems
+    .map((item) => document.getElementById(item.id))
+    .filter(Boolean)
+
+  if ('IntersectionObserver' in window && sections.length > 0) {
+    observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            activeSection.value = entry.target.id
+          }
+        }
+      },
+      { rootMargin: '-35% 0px -55% 0px' },
+    )
+    sections.forEach((el) => observer.observe(el))
+  }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('keydown', onKeydown)
+  observer?.disconnect()
+})
 </script>
 
 <style scoped>
@@ -78,141 +142,157 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
   left: 0;
   right: 0;
   z-index: 100;
-  height: var(--header-height);
-  transition:
-    background var(--transition-normal),
-    box-shadow var(--transition-normal),
-    backdrop-filter var(--transition-normal);
+  padding-top: 12px;
+  pointer-events: none;
 }
 
-.header-scrolled {
-  background: rgba(6, 6, 12, 0.88);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  box-shadow: 0 1px 0 rgba(196, 160, 50, 0.1), var(--shadow-md);
+.header-shell {
+  pointer-events: auto;
 }
 
-.header-inner {
+.header-pill {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 100%;
+  gap: var(--space-md);
+  height: 58px;
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-pill);
+  background: rgba(12, 12, 20, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  transition:
+    background var(--transition-normal),
+    border-color var(--transition-normal),
+    box-shadow var(--transition-normal);
+}
+
+.header-scrolled .header-pill {
+  background: rgba(10, 10, 18, 0.88);
+  border-color: var(--color-border);
+  box-shadow: var(--specular-top), var(--shadow-md);
 }
 
 .header-brand {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  text-decoration: none;
   color: var(--color-gold-bright);
-  transition: opacity var(--transition-fast);
-}
-
-.header-brand:hover {
-  opacity: 0.85;
-  color: var(--color-gold-bright);
+  min-width: 0;
 }
 
 .header-logo {
-  width: 42px;
-  height: 42px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-hover);
+  flex-shrink: 0;
 }
 
 .header-title {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
 }
 
 .header-nav {
   display: flex;
   align-items: center;
-  gap: var(--space-xl);
-}
-
-.nav-link {
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  text-decoration: none;
-  letter-spacing: 0.03em;
-  position: relative;
-  padding: var(--space-xs) 0;
-  transition: color var(--transition-fast);
-  display: inline-flex;
-  align-items: center;
   gap: 4px;
 }
 
-.nav-link::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background: var(--color-gold);
-  transition: width var(--transition-normal);
+.nav-link {
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast);
 }
 
 .nav-link:hover {
-  color: var(--color-gold);
+  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, 0.05);
 }
 
-.nav-link:hover::after {
-  width: 100%;
+.nav-link.active {
+  color: var(--color-gold-bright);
+  background: rgba(212, 175, 55, 0.12);
 }
 
-.icon-external {
-  opacity: 0.5;
-  transition: opacity var(--transition-fast);
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
 }
 
-.nav-link:hover .icon-external {
-  opacity: 1;
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--color-text-secondary);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--color-border-subtle);
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.icon-btn:hover {
+  color: var(--color-gold-bright);
+  border-color: var(--color-border-hover);
+  background: rgba(212, 175, 55, 0.1);
 }
 
 .lang-toggle {
-  background: rgba(196, 160, 50, 0.1);
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-gold-bright);
+  background: rgba(212, 175, 55, 0.1);
   border: 1px solid var(--color-border);
-  color: var(--color-gold);
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
   transition: all var(--transition-fast);
 }
 
 .lang-toggle:hover {
-  background: rgba(196, 160, 50, 0.2);
-  border-color: var(--color-gold);
-  color: var(--color-gold-bright);
+  background: rgba(212, 175, 55, 0.2);
+  border-color: var(--color-border-hover);
 }
 
-/* Mobile menu button */
 .mobile-menu-btn {
   display: none;
   flex-direction: column;
-  gap: 5px;
+  justify-content: center;
+  gap: 4px;
+  width: 34px;
+  height: 34px;
   padding: 6px;
-  cursor: pointer;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .mobile-menu-btn span {
   display: block;
-  width: 22px;
+  width: 100%;
   height: 2px;
   background: var(--color-gold);
+  border-radius: 2px;
   transition: transform var(--transition-fast), opacity var(--transition-fast);
-  border-radius: 1px;
 }
 
 .mobile-menu-btn.active span:nth-child(1) {
-  transform: translateY(7px) rotate(45deg);
+  transform: translateY(6px) rotate(45deg);
 }
 
 .mobile-menu-btn.active span:nth-child(2) {
@@ -220,36 +300,43 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 }
 
 .mobile-menu-btn.active span:nth-child(3) {
-  transform: translateY(-7px) rotate(-45deg);
+  transform: translateY(-6px) rotate(-45deg);
 }
 
-/* Mobile nav */
 .mobile-nav {
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-lg);
-  padding: var(--space-xl) var(--space-lg);
-  background: rgba(6, 6, 12, 0.95);
+  margin-top: 8px;
+  padding: var(--space-md);
+  border-radius: var(--radius-lg);
+  background: rgba(12, 12, 20, 0.95);
+  border: 1px solid var(--color-border);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow-lg);
 }
 
-.mobile-nav .nav-link {
-  font-size: 1.05rem;
+.mobile-nav-link {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-weight: 500;
 }
 
-/* Transition */
+.mobile-nav-link.active {
+  color: var(--color-gold-bright);
+  background: rgba(212, 175, 55, 0.12);
+}
+
 .slide-down-enter-active,
 .slide-down-leave-active {
-  transition: all 0.3s var(--ease-out);
+  transition: opacity 0.22s var(--ease-out), transform 0.22s var(--ease-out);
 }
 
 .slide-down-enter-from,
 .slide-down-leave-to {
   opacity: 0;
-  transform: translateY(-10px);
+  transform: translateY(-8px);
 }
 
 @media (max-width: 768px) {
@@ -258,10 +345,6 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
   }
 
   .mobile-menu-btn {
-    display: flex;
-  }
-
-  .mobile-nav {
     display: flex;
   }
 }
