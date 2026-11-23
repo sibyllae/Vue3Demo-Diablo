@@ -4,12 +4,11 @@
       <div class="section-header">
         <h2 class="section-title">{{ t('matcher.title') }}</h2>
         <p class="section-subtitle">{{ t('matcher.subtitle') }}</p>
-        <hr class="separator" />
       </div>
 
       <div class="matcher-shell card">
         <div class="matcher-controls">
-          <div class="matcher-summary">
+          <div class="matcher-summary tabular-nums">
             <span class="summary-label">{{ t('matcher.selectedCount', { count: ownedRunes.size }) }}</span>
           </div>
 
@@ -29,7 +28,7 @@
           </div>
         </div>
 
-        <!-- 33 Rune Toggle Grid -->
+        <!-- 33 Rune Stash Grid -->
         <div class="rune-picker-grid">
           <button
             v-for="r in runes"
@@ -43,36 +42,34 @@
             :aria-pressed="ownedRunes.has(r.name)"
             @click="$emit('toggle-rune', r.name)"
           >
-            <span class="picker-id tabular-nums">#{{ r.id }}</span>
+            <span class="picker-id tabular-nums">{{ String(r.id).padStart(2, '0') }}</span>
             <span class="picker-name">{{ isZH ? r.nameTW : r.name }}</span>
             <span v-if="isZH" class="picker-en">{{ r.name }}</span>
           </button>
         </div>
 
-        <!-- Results Tabs -->
-        <div class="matcher-results-head">
-          <div class="pill-group" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="resultTab === 'craftable'"
-              class="pill-btn"
-              :class="{ active: resultTab === 'craftable' }"
-              @click="resultTab = 'craftable'"
-            >
-              {{ t('matcher.tabCraftable', { count: results.craftable.length }) }}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="resultTab === 'almost'"
-              class="pill-btn"
-              :class="{ active: resultTab === 'almost' }"
-              @click="resultTab = 'almost'"
-            >
-              {{ t('matcher.tabAlmost', { count: results.almostReady.length }) }}
-            </button>
-          </div>
+        <!-- Results Sub-Tabs -->
+        <div class="sub-tabs matcher-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="resultTab === 'craftable'"
+            class="sub-tab"
+            :class="{ active: resultTab === 'craftable' }"
+            @click="resultTab = 'craftable'"
+          >
+            {{ t('matcher.tabCraftable', { count: results.craftable.length }) }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="resultTab === 'almost'"
+            class="sub-tab"
+            :class="{ active: resultTab === 'almost' }"
+            @click="resultTab = 'almost'"
+          >
+            {{ t('matcher.tabAlmost', { count: results.almostReady.length }) }}
+          </button>
         </div>
 
         <div v-if="ownedRunes.size === 0" class="matcher-empty">
@@ -84,7 +81,7 @@
             <article
               v-for="rw in results.craftable"
               :key="rw.id"
-              class="match-item"
+              class="match-item match-item--ready"
             >
               <div class="match-head">
                 <div>
@@ -106,7 +103,7 @@
                 </button>
               </div>
 
-              <p class="match-bases">{{ rw.itemTypes[langKey].join(' / ') }}</p>
+              <p class="match-bases">{{ rw.itemTypes[langKey].join(' · ') }}</p>
             </article>
           </div>
           <p v-else class="matcher-empty">{{ t('matcher.noneCraftable') }}</p>
@@ -142,7 +139,7 @@
                 </button>
               </div>
 
-              <p class="match-bases">{{ entry.runeword.itemTypes[langKey].join(' / ') }}</p>
+              <p class="match-bases">{{ entry.runeword.itemTypes[langKey].join(' · ') }}</p>
             </article>
           </div>
           <p v-else class="matcher-empty">{{ t('matcher.noneAlmost') }}</p>
@@ -172,7 +169,7 @@ const resultTab = ref('craftable')
 .matcher-shell {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: 18px;
 }
 
 .matcher-controls {
@@ -180,89 +177,103 @@ const resultTab = ref('craftable')
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: 10px;
 }
 
 .summary-label {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  color: var(--color-gold-bright);
+  color: var(--color-rune-bright);
 }
 
 .rune-picker-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 5px;
 }
 
 .picker-chip {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 7px 9px;
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.03);
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 2px;
+  background: var(--color-bg-recessed);
   border: 1px solid var(--color-border-subtle);
   font-size: 0.78rem;
   text-align: left;
-  transition: all var(--transition-fast);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .picker-chip:hover {
   border-color: var(--color-border-hover);
-  background: rgba(212, 175, 55, 0.08);
+  background: #1a1510;
 }
 
 .picker-chip.selected {
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(212, 175, 55, 0.12));
-  border-color: var(--color-gold-bright);
-  box-shadow: 0 0 12px rgba(212, 175, 55, 0.18);
+  background: var(--color-rune-bg);
+  border-color: var(--color-rune);
+}
+
+.picker-chip--high {
+  border-color: rgba(142, 36, 41, 0.3);
 }
 
 .picker-chip--high.selected {
-  background: linear-gradient(135deg, rgba(196, 30, 58, 0.34), rgba(130, 18, 34, 0.2));
+  background: var(--color-red-bg);
   border-color: var(--color-red-bright);
 }
 
 .picker-id {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--color-text-muted);
 }
 
 .picker-name {
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
+}
+
+.picker-chip.selected .picker-name {
+  color: var(--color-rune-bright);
+}
+
+.picker-chip--high.selected .picker-name {
+  color: #f0a898;
 }
 
 .picker-en {
-  font-size: 0.7rem;
-  color: var(--color-text-secondary);
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
   margin-left: auto;
 }
 
-.matcher-results-head {
-  padding-top: var(--space-sm);
-  border-top: 1px solid var(--color-border-subtle);
+.matcher-tabs {
+  margin-bottom: 0;
 }
 
 .matcher-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: var(--space-sm);
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 10px;
 }
 
 .match-item {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.03);
+  padding: 12px 13px;
+  border-radius: 2px;
+  background: var(--color-bg-recessed);
   border: 1px solid var(--color-border);
 }
 
+.match-item--ready {
+  border-left: 2px solid var(--color-set);
+}
+
 .match-item--almost {
-  border-color: rgba(196, 30, 58, 0.25);
+  border-left: 2px solid var(--color-red);
 }
 
 .match-head {
@@ -274,69 +285,69 @@ const resultTab = ref('craftable')
 
 .match-name {
   font-family: var(--font-display);
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 700;
   color: var(--color-gold-bright);
 }
 
 .match-sub {
   display: block;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--color-text-muted);
 }
 
 .match-meta {
-  font-size: 0.74rem;
-  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
   white-space: nowrap;
 }
 
 .missing-badge {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  color: #ff9ba8;
-  background: rgba(196, 30, 58, 0.16);
-  border: 1px solid rgba(196, 30, 58, 0.35);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
+  color: var(--color-red-bright);
+  background: var(--color-red-bg);
+  border: 1px solid var(--color-red-border);
+  padding: 1px 7px;
+  border-radius: 2px;
   white-space: nowrap;
 }
 
 .match-runes {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
 }
 
 .mini-rune {
   font-family: var(--font-display);
   font-size: 0.72rem;
   font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 4px;
+  padding: 2px 7px;
+  border-radius: 2px;
 }
 
 .mini-rune.owned {
-  color: var(--color-gold-bright);
-  background: rgba(212, 175, 55, 0.14);
-  border: 1px solid rgba(212, 175, 55, 0.35);
+  color: var(--color-rune-bright);
+  background: var(--color-rune-bg);
+  border: 1px solid var(--color-rune-border);
 }
 
 .mini-rune.missing {
-  color: #ff9ba8;
-  background: rgba(196, 30, 58, 0.18);
-  border: 1px dashed rgba(255, 110, 130, 0.5);
+  color: var(--color-red-bright);
+  background: var(--color-red-bg);
+  border: 1px dashed var(--color-red-border);
 }
 
 .match-bases {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
 }
 
 .matcher-empty {
   text-align: center;
-  padding: var(--space-lg) 0;
-  color: var(--color-text-secondary);
-  font-size: 0.9rem;
+  padding: 24px 0;
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
 }
 </style>

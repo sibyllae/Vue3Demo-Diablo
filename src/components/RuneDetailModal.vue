@@ -9,13 +9,15 @@
     <div v-if="rune" class="dialog-panel" @click.stop>
       <header class="dialog-header">
         <div class="dialog-title-wrap">
-          <span class="dialog-id tabular-nums">#{{ rune.id }}</span>
+          <span class="dialog-id tabular-nums" :class="{ 'dialog-id--high': rune.tier === 'high' }">
+            {{ String(rune.id).padStart(2, '0') }}
+          </span>
           <div>
             <h3 :id="titleId" class="dialog-title">
-              {{ isZH ? `${rune.nameTW} (${rune.name})` : rune.name }}
+              {{ isZH ? `${rune.nameTW} · ${rune.name}` : rune.name }}
             </h3>
             <p class="dialog-meta tabular-nums">
-              {{ t('common.level') }}: {{ rune.level || '—' }}
+              {{ t('common.level') }} {{ rune.level || '—' }}
             </p>
           </div>
         </div>
@@ -35,15 +37,15 @@
         <div class="effects-grid">
           <div class="effect-box">
             <span class="effect-label">{{ t('runes.slot.weapon') }}</span>
-            <p>{{ rune.weapon[langKey] }}</p>
+            <p class="effect-val">{{ rune.weapon[langKey] }}</p>
           </div>
           <div class="effect-box">
             <span class="effect-label">{{ t('runes.slot.armor') }}</span>
-            <p>{{ rune.armor[langKey] }}</p>
+            <p class="effect-val">{{ rune.armor[langKey] }}</p>
           </div>
           <div class="effect-box">
             <span class="effect-label">{{ t('runes.slot.shield') }}</span>
-            <p>{{ rune.shield[langKey] }}</p>
+            <p class="effect-val">{{ rune.shield[langKey] }}</p>
           </div>
         </div>
       </section>
@@ -53,7 +55,7 @@
         <div class="cube-chain">
           <div v-if="prevRune" class="chain-card">
             <span class="chain-label">{{ t('runeModal.upgradeFrom') }}</span>
-            <p class="chain-formula">
+            <p class="chain-formula tabular-nums">
               {{ prevRune.cubeUpgrade.count }}× {{ prevRune.name }}
               <template v-if="prevRune.cubeUpgrade.gem">
                 + {{ isZH ? prevRune.cubeUpgrade.gemTW : prevRune.cubeUpgrade.gem }}
@@ -64,7 +66,7 @@
 
           <div v-if="rune.cubeUpgrade" class="chain-card chain-card--highlight">
             <span class="chain-label">{{ t('runeModal.upgradeTo') }}</span>
-            <p class="chain-formula">
+            <p class="chain-formula tabular-nums">
               {{ rune.cubeUpgrade.count }}× {{ rune.name }}
               + {{ rune.cubeUpgrade.gem ? (isZH ? rune.cubeUpgrade.gemTW : rune.cubeUpgrade.gem) : t('runeModal.noGem') }}
               → <strong>{{ rune.cubeUpgrade.nextRune }}</strong>
@@ -169,22 +171,21 @@ watch(
   width: calc(100% - 2rem);
   padding: 0;
   border: 1px solid var(--color-border-hover);
-  border-radius: var(--radius-lg);
-  background: #11111a;
+  border-radius: var(--radius-md);
+  background: #120f0c;
   color: var(--color-text-primary);
-  box-shadow: var(--specular-top), var(--shadow-lg);
+  box-shadow: inset 0 0 0 1px rgba(255, 232, 190, 0.05), var(--shadow-lg);
 }
 
 .rune-dialog::backdrop {
-  background: rgba(4, 4, 9, 0.78);
-  backdrop-filter: blur(8px);
+  background: rgba(5, 4, 3, 0.82);
 }
 
 .dialog-panel {
-  padding: var(--space-lg);
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: 18px;
 }
 
 .dialog-header {
@@ -192,140 +193,160 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .dialog-title-wrap {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  gap: 12px;
 }
 
 .dialog-id {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  border-radius: 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-display);
+  font-size: 0.95rem;
   font-weight: 700;
-  color: var(--color-gold-bright);
-  background: rgba(212, 175, 55, 0.14);
-  border: 1px solid var(--color-border-hover);
+  color: var(--color-rune-bright);
+  background: var(--color-bg-recessed);
+  border: 1px solid var(--color-rune-border);
+}
+
+.dialog-id--high {
+  color: #f0a898;
+  border-color: var(--color-red-border);
+  background: #1a0d0d;
 }
 
 .dialog-title {
   font-family: var(--font-display);
-  font-size: 1.35rem;
-  color: var(--color-gold-bright);
+  font-size: 1.25rem;
+  color: var(--color-rune-bright);
+  line-height: 1.2;
 }
 
 .dialog-meta {
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   color: var(--color-text-secondary);
+  margin-top: 2px;
 }
 
 .dialog-close {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
+  width: 30px;
+  height: 30px;
+  border-radius: 2px;
+  background: var(--color-bg-recessed);
+  border: 1px solid var(--color-border);
   color: var(--color-text-secondary);
-  font-size: 0.9rem;
+  font-size: 0.84rem;
 }
 
 .dialog-close:hover {
-  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--color-border-hover);
   color: var(--color-text-primary);
 }
 
 .dialog-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: 8px;
 }
 
 .dialog-subtitle {
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
+  color: var(--color-gold-dim);
 }
 
 .effects-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-sm);
+  gap: 8px;
 }
 
 .effect-box {
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.03);
+  padding: 10px 11px;
+  border-radius: 2px;
+  background: var(--color-bg-recessed);
   border: 1px solid var(--color-border-subtle);
-  font-size: 0.83rem;
-  color: var(--color-text-primary);
 }
 
 .effect-label {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  color: var(--color-gold);
+  color: var(--color-text-muted);
   margin-bottom: 4px;
+}
+
+.effect-val {
+  font-size: 0.82rem;
+  color: var(--color-magic);
+  line-height: 1.4;
 }
 
 .cube-chain {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .chain-card {
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.03);
+  padding: 9px 12px;
+  border-radius: 2px;
+  background: var(--color-bg-recessed);
   border: 1px solid var(--color-border-subtle);
 }
 
 .chain-card--highlight {
-  border-color: rgba(212, 175, 55, 0.3);
-  background: rgba(212, 175, 55, 0.07);
+  border-color: var(--color-rune-border);
+  background: var(--color-rune-bg);
 }
 
 .chain-label {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--color-text-muted);
 }
 
 .chain-formula {
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   color: var(--color-text-primary);
   margin-top: 2px;
+}
+
+.chain-formula strong {
+  color: var(--color-rune-bright);
 }
 
 .rw-chip-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .rw-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--color-border-subtle);
-  font-size: 0.82rem;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 2px;
+  background: var(--color-bg-recessed);
+  border: 1px solid var(--color-border);
+  font-size: 0.8rem;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .rw-chip:hover {
-  border-color: var(--color-border-hover);
-  background: rgba(212, 175, 55, 0.1);
+  border-color: var(--color-gold);
+  background: #1b1611;
 }
 
 .rw-chip-name {
@@ -334,29 +355,35 @@ watch(
 }
 
 .rw-chip-meta {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--color-text-muted);
 }
 
 .empty-note {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--color-text-muted);
 }
 
 .dialog-footer {
   display: flex;
   justify-content: flex-end;
-  padding-top: var(--space-sm);
+  padding-top: 12px;
   border-top: 1px solid var(--color-border-subtle);
 }
 
 .filter-action-btn {
-  padding: 9px 18px;
-  border-radius: var(--radius-pill);
-  font-size: 0.86rem;
+  padding: 8px 16px;
+  border-radius: 2px;
+  font-size: 0.84rem;
   font-weight: 700;
-  color: #0b0907;
-  background: linear-gradient(135deg, var(--color-gold-bright), var(--color-gold));
+  color: var(--color-gold-glow);
+  background: linear-gradient(180deg, rgba(184, 155, 98, 0.24), rgba(124, 103, 66, 0.16));
+  border: 1px solid var(--color-gold);
+  transition: background-color var(--transition-fast);
+}
+
+.filter-action-btn:hover {
+  background: linear-gradient(180deg, rgba(184, 155, 98, 0.34), rgba(124, 103, 66, 0.24));
 }
 
 @media (max-width: 600px) {

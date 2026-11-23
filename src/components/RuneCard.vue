@@ -12,7 +12,7 @@
       :title="t('chronicle.mark')"
       @click="$emit('toggle-collected', rune.id)"
     >
-      {{ collected ? '✓' : '+' }}
+      {{ collected ? '✓' : '' }}
     </button>
 
     <button
@@ -23,7 +23,7 @@
     >
       <div class="rune-header">
         <div class="rune-badge-group">
-          <span class="rune-symbol tabular-nums">#{{ rune.id }}</span>
+          <span class="rune-tablet tabular-nums">{{ String(rune.id).padStart(2, '0') }}</span>
           <div class="rune-titles">
             <h3 class="rune-name">{{ isZH ? rune.nameTW : rune.name }}</h3>
             <span v-if="isZH" class="rune-subname">{{ rune.name }}</span>
@@ -37,25 +37,25 @@
 
       <dl class="rune-effects">
         <div class="effect-row">
-          <dt class="slot-tag slot-tag--weapon">{{ t('runes.slot.weapon') }}</dt>
+          <dt class="slot-label">{{ t('runes.slot.weapon') }}</dt>
           <dd class="effect-text">{{ rune.weapon[langKey] }}</dd>
         </div>
         <div class="effect-row">
-          <dt class="slot-tag slot-tag--armor">{{ t('runes.slot.armor') }}</dt>
+          <dt class="slot-label">{{ t('runes.slot.armor') }}</dt>
           <dd class="effect-text">{{ rune.armor[langKey] }}</dd>
         </div>
         <div v-if="rune.shield[langKey] !== rune.armor[langKey]" class="effect-row">
-          <dt class="slot-tag slot-tag--shield">{{ t('runes.slot.shield') }}</dt>
+          <dt class="slot-label">{{ t('runes.slot.shield') }}</dt>
           <dd class="effect-text">{{ rune.shield[langKey] }}</dd>
         </div>
       </dl>
 
       <div class="rune-footer">
-        <span v-if="rune.cubeUpgrade" class="cube-hint">
-          {{ rune.cubeUpgrade.count }}× → {{ rune.cubeUpgrade.nextRune }}
+        <span v-if="rune.cubeUpgrade" class="cube-hint tabular-nums">
+          {{ rune.cubeUpgrade.count }}× → <strong>{{ rune.cubeUpgrade.nextRune }}</strong>
         </span>
-        <span v-else class="cube-hint cube-hint--max">MAX</span>
-        <span class="inspect-link">{{ t('runes.inspect') }} →</span>
+        <span v-else class="cube-hint cube-hint--max">MAX · #33</span>
+        <span class="inspect-link">{{ t('runes.inspect') }}</span>
       </div>
     </button>
   </article>
@@ -87,64 +87,63 @@ const { t, isZH, langKey } = useI18n()
   position: relative;
 }
 
+.rune-card--high {
+  border-color: rgba(168, 48, 52, 0.42);
+  background: linear-gradient(180deg, #1b1210 0%, var(--color-bg-card) 48%);
+}
+
+.rune-card--high:hover {
+  border-color: var(--color-red-bright);
+}
+
 .rune-card--collected {
-  box-shadow: var(--specular-top), 0 0 0 1px rgba(212, 175, 55, 0.35), var(--shadow-sm);
+  border-color: var(--color-gold-dim);
 }
 
 .chronicle-btn {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 12px;
+  right: 12px;
   z-index: 2;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  font-size: 0.78rem;
+  width: 20px;
+  height: 20px;
+  border-radius: 2px;
+  font-size: 0.72rem;
   font-weight: 700;
-  color: var(--color-text-muted);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--color-border-subtle);
+  color: transparent;
+  background: var(--color-bg-recessed);
+  border: 1px solid var(--color-border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--transition-fast);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .chronicle-btn:hover {
-  color: var(--color-gold-bright);
-  border-color: var(--color-border-hover);
+  border-color: var(--color-gold);
 }
 
 .chronicle-btn.active {
   color: #0b0907;
-  background: var(--color-gold-bright);
-  border-color: transparent;
+  background: var(--color-gold);
+  border-color: var(--color-gold-bright);
 }
 
 .rune-card-trigger {
   width: 100%;
   text-align: left;
-  padding: var(--space-md);
+  padding: 13px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.rune-card--high {
-  border-color: rgba(196, 30, 58, 0.34);
-  background: linear-gradient(160deg, rgba(80, 12, 22, 0.22), var(--color-bg-card));
-}
-
-.rune-card--mid {
-  border-color: rgba(212, 175, 55, 0.24);
+  gap: 10px;
 }
 
 .rune-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
-  padding-right: 28px;
+  gap: 8px;
+  padding-right: 26px;
 }
 
 .rune-badge-group {
@@ -154,31 +153,28 @@ const { t, isZH, langKey } = useI18n()
   min-width: 0;
 }
 
-.rune-symbol {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+.rune-tablet {
+  width: 34px;
+  height: 34px;
+  border-radius: 2px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  color: var(--color-gold-bright);
-  background: rgba(212, 175, 55, 0.12);
-  border: 1px solid var(--color-border-hover);
-  transition: transform var(--transition-fast);
+  color: var(--color-rune-bright);
+  background: var(--color-bg-recessed);
+  border: 1px solid var(--color-rune-border);
+  box-shadow: inset 0 0 8px rgba(224, 139, 62, 0.08);
 }
 
-.rune-card--high .rune-symbol {
-  color: #ffd5dc;
-  background: linear-gradient(135deg, rgba(160, 26, 44, 0.45), rgba(80, 10, 20, 0.7));
-  border-color: rgba(220, 60, 82, 0.55);
-}
-
-.rune-card:hover .rune-symbol {
-  transform: scale(1.06);
+.rune-card--high .rune-tablet {
+  color: #f0a898;
+  border-color: var(--color-red-border);
+  background: #1a0d0d;
+  box-shadow: inset 0 0 8px rgba(185, 58, 63, 0.2);
 }
 
 .rune-titles {
@@ -189,108 +185,90 @@ const { t, isZH, langKey } = useI18n()
 
 .rune-name {
   font-family: var(--font-display);
-  font-size: 1.08rem;
+  font-size: 1.02rem;
   font-weight: 700;
-  color: var(--color-gold-bright);
+  color: var(--color-rune-bright);
   line-height: 1.2;
 }
 
 .rune-card--high .rune-name {
-  color: #ff8e9e;
+  color: #e69d73;
 }
 
 .rune-subname {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: var(--color-text-muted);
+  letter-spacing: 0.03em;
 }
 
 .rune-level {
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  color: var(--color-text-secondary);
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-muted);
   white-space: nowrap;
 }
 
 .rune-effects {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding-top: 10px;
+  gap: 6px;
+  padding-top: 9px;
   border-top: 1px solid var(--color-border-subtle);
   flex: 1;
 }
 
 .effect-row {
   display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: start;
+  grid-template-columns: 36px 1fr;
+  align-items: baseline;
   gap: 8px;
 }
 
-.slot-tag {
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 4px;
-  line-height: 1.3;
+.slot-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
   white-space: nowrap;
-  margin-top: 1px;
-}
-
-.slot-tag--weapon {
-  color: #f3c48d;
-  background: rgba(212, 130, 55, 0.14);
-}
-
-.slot-tag--armor {
-  color: #9ec8f6;
-  background: rgba(80, 145, 220, 0.14);
-}
-
-.slot-tag--shield {
-  color: #96dfb5;
-  background: rgba(65, 180, 120, 0.14);
 }
 
 .effect-text {
   font-size: 0.8rem;
   color: var(--color-text-secondary);
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .rune-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--color-border-subtle);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
 }
 
 .cube-hint {
   color: var(--color-text-muted);
-  font-weight: 500;
+}
+
+.cube-hint strong {
+  color: var(--color-text-secondary);
+  font-weight: 600;
 }
 
 .cube-hint--max {
   color: var(--color-red-bright);
   font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .inspect-link {
-  color: var(--color-gold);
+  color: var(--color-gold-dim);
   font-weight: 600;
-  opacity: 0.8;
-  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  transition: color var(--transition-fast);
 }
 
 .rune-card:hover .inspect-link {
-  opacity: 1;
-  transform: translateX(2px);
+  color: var(--color-gold-bright);
 }
 </style>

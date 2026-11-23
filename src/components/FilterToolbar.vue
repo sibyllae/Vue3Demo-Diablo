@@ -2,7 +2,7 @@
   <div class="filter-dock">
     <div class="search-row">
       <div class="search-box">
-        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
           <path d="M21 21l-4.35-4.35" />
         </svg>
@@ -81,15 +81,11 @@ const onGlobalKey = (e) => {
 }
 
 onMounted(() => {
-  if (enableShortcut) {
-    window.addEventListener('keydown', onGlobalKey)
-  }
+  window.addEventListener('keydown', onGlobalKey)
 })
 
 onUnmounted(() => {
-  if (enableShortcut) {
-    window.removeEventListener('keydown', onGlobalKey)
-  }
+  window.removeEventListener('keydown', onGlobalKey)
 })
 </script>
 
@@ -97,20 +93,19 @@ onUnmounted(() => {
 .filter-dock {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-md);
-  margin-bottom: var(--space-xl);
-  border-radius: var(--radius-lg);
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: var(--space-lg);
+  border-radius: var(--radius-md);
   background: var(--color-bg-elevated);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-border);
   box-shadow: var(--specular-top), var(--shadow-sm);
-  backdrop-filter: blur(14px);
 }
 
 .search-row {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  gap: 12px;
   flex-wrap: wrap;
 }
 
@@ -123,21 +118,21 @@ onUnmounted(() => {
 
 .search-icon {
   position: absolute;
-  left: 14px;
+  left: 12px;
   color: var(--color-text-muted);
   pointer-events: none;
 }
 
 .search-field {
   width: 100%;
-  padding: 11px 92px 11px 42px;
-  font-size: 0.95rem;
+  padding: 9px 84px 9px 36px;
+  font-size: 0.9rem;
   color: var(--color-text-primary);
-  background: rgba(8, 8, 14, 0.75);
+  background: var(--color-bg-recessed);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   outline: none;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast);
 }
 
 .search-field::placeholder {
@@ -146,18 +141,18 @@ onUnmounted(() => {
 
 .search-field:focus {
   border-color: var(--color-gold);
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14);
 }
 
 .clear-btn {
   position: absolute;
-  right: 10px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  font-size: 0.78rem;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
-  background: rgba(255, 255, 255, 0.08);
+  background: #1e1914;
+  border: 1px solid var(--color-border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -165,29 +160,27 @@ onUnmounted(() => {
 
 .clear-btn:hover {
   color: var(--color-text-primary);
-  background: rgba(255, 255, 255, 0.16);
+  border-color: var(--color-border-hover);
 }
 
 .shortcut-badge {
   position: absolute;
-  right: 12px;
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  font-size: 0.74rem;
-  font-family: inherit;
+  right: 10px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  font-size: 0.72rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--color-text-muted);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--color-border-subtle);
+  background: #16120e;
+  border: 1px solid var(--color-border);
   pointer-events: none;
 }
 
 .result-count {
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   font-weight: 500;
   color: var(--color-text-secondary);
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.04);
+  white-space: nowrap;
 }
 
 .filters-row {
@@ -195,8 +188,8 @@ onUnmounted(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
-  padding-top: var(--space-sm);
+  gap: 10px;
+  padding-top: 12px;
   border-top: 1px solid var(--color-border-subtle);
 }
 
@@ -206,7 +199,7 @@ onUnmounted(() => {
   }
 
   .search-field {
-    padding-right: 38px;
+    padding-right: 36px;
   }
 }
 </style>

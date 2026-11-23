@@ -7,10 +7,7 @@
           <span
             v-if="runeword.patch"
             class="patch-badge tabular-nums"
-            :class="{
-              'patch-badge--rotw': runeword.patch === 'RotW',
-              'patch-badge--34': runeword.patch === '3.4',
-            }"
+            :class="`patch-badge--${runeword.patch.toLowerCase().replace('.', '')}`"
           >
             {{ runeword.patch }}
           </span>
@@ -30,34 +27,29 @@
           :title="t('chronicle.mark')"
           @click="$emit('toggle-collected', runeword.id)"
         >
-          {{ collected ? '✓' : '+' }}
+          {{ collected ? '✓' : '' }}
         </button>
       </div>
     </div>
 
-    <!-- Clickable Rune Sequence -->
+    <!-- Clickable Rune Sequence (Authentic D2R Rune Orange) -->
     <div class="rune-sequence">
-      <button
-        v-for="(runeName, idx) in runeword.runes"
-        :key="`${runeword.id}-${runeName}-${idx}`"
-        type="button"
-        class="rune-chip"
-        @click="$emit('inspect-rune', runeName)"
-      >
-        {{ runeName }}
-      </button>
+      <template v-for="(runeName, idx) in runeword.runes" :key="`${runeword.id}-${runeName}-${idx}`">
+        <button
+          type="button"
+          class="rune-chip"
+          @click="$emit('inspect-rune', runeName)"
+        >
+          {{ runeName }}
+        </button>
+        <span v-if="idx < runeword.runes.length - 1" class="rune-sep" aria-hidden="true">+</span>
+      </template>
     </div>
 
     <!-- Item Bases -->
-    <div class="item-types">
-      <span
-        v-for="typeLabel in runeword.itemTypes[langKey]"
-        :key="typeLabel"
-        class="item-type-tag"
-      >
-        {{ typeLabel }}
-      </span>
-    </div>
+    <p class="item-types">
+      {{ runeword.itemTypes[langKey].join(' · ') }}
+    </p>
 
     <!-- Properties Disclosure -->
     <button
@@ -72,8 +64,8 @@
       <svg
         class="toggle-icon"
         viewBox="0 0 24 24"
-        width="16"
-        height="16"
+        width="14"
+        height="14"
         fill="none"
         stroke="currentColor"
         stroke-width="2"
@@ -83,6 +75,7 @@
       </svg>
     </button>
 
+    <!-- Authentic D2R Item Tooltip Stat Box (Magic Blue) -->
     <div v-show="isExpanded" :id="panelId" class="properties-panel">
       <ul class="properties-list">
         <li
@@ -90,8 +83,7 @@
           :key="prop"
           class="property-item"
         >
-          <span class="property-bullet" aria-hidden="true">✦</span>
-          <span>{{ prop }}</span>
+          {{ prop }}
         </li>
       </ul>
     </div>
@@ -137,14 +129,18 @@ const isExpanded = computed(() => localExpanded.value)
 .runeword-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+}
+
+.runeword-card--collected {
+  border-color: var(--color-gold-dim);
 }
 
 .runeword-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: var(--space-sm);
+  gap: 10px;
 }
 
 .runeword-titles {
@@ -155,73 +151,46 @@ const isExpanded = computed(() => localExpanded.value)
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
 }
 
 .runeword-name {
   font-family: var(--font-display);
-  font-size: 1.18rem;
+  font-size: 1.1rem;
   font-weight: 700;
   color: var(--color-gold-bright);
   line-height: 1.25;
 }
 
 .runeword-subname {
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   color: var(--color-text-muted);
-  margin-top: 2px;
+  letter-spacing: 0.03em;
+  margin-top: 1px;
 }
 
+/* Restrained earthy patch badges (no neon pastels) */
 .patch-badge {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  color: #a9e3ff;
-  background: rgba(56, 152, 226, 0.16);
-  border: 1px solid rgba(56, 152, 226, 0.35);
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 2px;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-recessed);
+  border: 1px solid var(--color-border);
 }
 
 .patch-badge--rotw {
-  color: #e4b8ff;
-  background: rgba(168, 85, 247, 0.18);
-  border-color: rgba(192, 132, 252, 0.45);
+  color: #e4a57c;
+  border-color: rgba(185, 86, 52, 0.45);
+  background: rgba(140, 48, 28, 0.16);
 }
 
 .patch-badge--34 {
-  color: #a7f3d0;
-  background: rgba(16, 185, 129, 0.16);
-  border-color: rgba(52, 211, 153, 0.4);
-}
-
-.runeword-card--collected {
-  box-shadow: var(--specular-top), 0 0 0 1px rgba(212, 175, 55, 0.35), var(--shadow-sm);
-}
-
-.chronicle-rw-btn {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--color-text-muted);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--color-border-subtle);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition-fast);
-}
-
-.chronicle-rw-btn:hover {
   color: var(--color-gold-bright);
-  border-color: var(--color-border-hover);
-}
-
-.chronicle-rw-btn.active {
-  color: #0b0907;
-  background: var(--color-gold-bright);
-  border-color: transparent;
+  border-color: var(--color-gold-dim);
+  background: rgba(184, 155, 98, 0.1);
 }
 
 .meta-badges {
@@ -232,62 +201,82 @@ const isExpanded = computed(() => localExpanded.value)
 }
 
 .socket-badge {
-  font-size: 0.76rem;
-  font-weight: 700;
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--color-text-primary);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--color-border-subtle);
-  padding: 3px 9px;
-  border-radius: var(--radius-sm);
+  background: var(--color-bg-recessed);
+  border: 1px solid var(--color-border);
+  padding: 2px 7px;
+  border-radius: 2px;
 }
 
 .level-badge {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: #ff9ba8;
-  background: rgba(180, 28, 48, 0.16);
-  border: 1px solid rgba(196, 30, 58, 0.3);
-  padding: 3px 9px;
-  border-radius: var(--radius-sm);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  padding: 2px 5px;
 }
 
+.chronicle-rw-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 2px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: transparent;
+  background: var(--color-bg-recessed);
+  border: 1px solid var(--color-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.chronicle-rw-btn:hover {
+  border-color: var(--color-gold);
+}
+
+.chronicle-rw-btn.active {
+  color: #0b0907;
+  background: var(--color-gold);
+  border-color: var(--color-gold-bright);
+}
+
+/* Rune Sequence */
 .rune-sequence {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 4px;
 }
 
 .rune-chip {
   font-family: var(--font-display);
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--color-gold-bright);
-  background: rgba(212, 175, 55, 0.1);
-  border: 1px solid var(--color-border);
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  transition: all var(--transition-fast);
+  color: var(--color-rune-bright);
+  background: var(--color-rune-bg);
+  border: 1px solid var(--color-rune-border);
+  padding: 2px 8px;
+  border-radius: 2px;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .rune-chip:hover {
-  background: rgba(212, 175, 55, 0.22);
-  border-color: var(--color-gold-bright);
-  transform: translateY(-1px);
+  background: rgba(224, 139, 62, 0.2);
+  border-color: var(--color-rune-bright);
+}
+
+.rune-sep {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  user-select: none;
 }
 
 .item-types {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.item-type-tag {
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   color: var(--color-text-secondary);
-  background: rgba(255, 255, 255, 0.04);
-  padding: 2px 9px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border-subtle);
+  line-height: 1.4;
 }
 
 .properties-toggle {
@@ -296,15 +285,16 @@ const isExpanded = computed(() => localExpanded.value)
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding-top: 10px;
-  font-size: 0.84rem;
+  padding-top: 9px;
+  font-size: 0.8rem;
   font-weight: 600;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   border-top: 1px solid var(--color-border-subtle);
   transition: color var(--transition-fast);
 }
 
-.properties-toggle:hover {
+.properties-toggle:hover,
+.properties-toggle.expanded {
   color: var(--color-gold-bright);
 }
 
@@ -316,29 +306,23 @@ const isExpanded = computed(() => localExpanded.value)
   transform: rotate(180deg);
 }
 
+/* Authentic D2R In-Game Tooltip Panel */
 .properties-panel {
-  padding-top: 4px;
+  padding: 11px 13px;
+  background: var(--color-bg-recessed);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 2px;
 }
 
 .properties-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .property-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
   font-size: 0.82rem;
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-}
-
-.property-bullet {
-  color: var(--color-gold);
-  font-size: 0.68rem;
-  margin-top: 3px;
-  flex-shrink: 0;
+  color: var(--color-magic);
+  line-height: 1.48;
 }
 </style>

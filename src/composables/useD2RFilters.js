@@ -118,8 +118,6 @@ export function useD2RFilters(chronicle = null) {
   const filterRunewordsByRune = (runeName) => {
     selectedRuneFilter.value = runeName
     inspectedRune.value = null
-    const el = document.getElementById('runewords')
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const openRuneDetail = (runeOrName) => {

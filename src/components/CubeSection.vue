@@ -4,15 +4,14 @@
       <div class="section-header">
         <h2 class="section-title">{{ t('cube.title') }}</h2>
         <p class="section-subtitle">{{ t('cube.subtitle') }}</p>
-        <hr class="separator" />
       </div>
 
-      <div class="cube-tabs" role="tablist">
+      <div class="sub-tabs" role="tablist">
         <button
           type="button"
           role="tab"
           :aria-selected="activeTab === 'recipes'"
-          class="pill-btn"
+          class="sub-tab"
           :class="{ active: activeTab === 'recipes' }"
           @click="activeTab = 'recipes'"
         >
@@ -22,7 +21,7 @@
           type="button"
           role="tab"
           :aria-selected="activeTab === 'upgrades'"
-          class="pill-btn"
+          class="sub-tab"
           :class="{ active: activeTab === 'upgrades' }"
           @click="activeTab = 'upgrades'"
         >
@@ -69,7 +68,7 @@
               </div>
             </div>
 
-            <div class="cube-block">
+            <div class="cube-block cube-block--result">
               <span class="cube-label">{{ t('cube.result') }}</span>
               <p class="cube-result">{{ recipe.result[langKey] }}</p>
             </div>
@@ -89,7 +88,7 @@
             @click="$emit('inspect-rune', r)"
           >
             <span class="up-from tabular-nums">
-              <span class="up-num">#{{ r.id }}</span>
+              <span class="up-num">{{ String(r.id).padStart(2, '0') }}</span>
               {{ r.cubeUpgrade.count }}× {{ isZH ? `${r.nameTW} (${r.name})` : r.name }}
             </span>
             <span class="up-gem">
@@ -136,45 +135,37 @@ const upgradableRunes = computed(() => runes.filter((r) => r.cubeUpgrade !== nul
 </script>
 
 <style scoped>
-.cube-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: var(--space-lg);
-}
-
 .cube-filter-bar {
-  justify-content: center;
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
 }
 
 .cube-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
 }
 
 .cube-card-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: 8px;
 }
 
 .cube-title {
-  font-size: 1.02rem;
+  font-size: 0.98rem;
   font-weight: 700;
   color: var(--color-gold-bright);
   line-height: 1.35;
 }
 
 .cube-cat-tag {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  color: var(--color-text-secondary);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-text-muted);
+  padding: 2px 7px;
+  border-radius: 2px;
+  background: var(--color-bg-recessed);
   border: 1px solid var(--color-border-subtle);
   white-space: nowrap;
 }
@@ -182,11 +173,17 @@ const upgradableRunes = computed(() => runes.filter((r) => r.cubeUpgrade !== nul
 .cube-block {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+}
+
+.cube-block--result {
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .cube-label {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   color: var(--color-text-muted);
@@ -195,62 +192,62 @@ const upgradableRunes = computed(() => runes.filter((r) => r.cubeUpgrade !== nul
 .ingredient-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 }
 
 .ingredient-pill {
   font-size: 0.78rem;
   color: var(--color-text-primary);
-  background: rgba(212, 175, 55, 0.08);
+  background: var(--color-bg-recessed);
   border: 1px solid var(--color-border);
-  padding: 3px 9px;
-  border-radius: var(--radius-sm);
+  padding: 2px 8px;
+  border-radius: 2px;
 }
 
 .cube-result {
-  font-size: 0.84rem;
-  color: var(--color-text-secondary);
-  line-height: 1.5;
+  font-size: 0.82rem;
+  color: var(--color-magic);
+  line-height: 1.48;
 }
 
 .upgrade-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: 14px;
 }
 
 .upgrade-note {
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   color: var(--color-text-secondary);
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  background: rgba(212, 175, 55, 0.07);
-  border: 1px solid var(--color-border);
+  padding: 9px 12px;
+  border-radius: 2px;
+  background: var(--color-bg-recessed);
+  border-left: 2px solid var(--color-gold);
 }
 
 .upgrade-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 6px;
 }
 
 .upgrade-row {
   display: grid;
-  grid-template-columns: 1.35fr 1fr auto;
+  grid-template-columns: 1.4fr 1fr auto;
   align-items: center;
   gap: 8px;
-  padding: 9px 12px;
+  padding: 8px 11px;
   text-align: left;
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.025);
+  border-radius: 2px;
+  background: var(--color-bg-recessed);
   border: 1px solid var(--color-border-subtle);
   font-size: 0.82rem;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .upgrade-row:hover {
   border-color: var(--color-border-hover);
-  background: rgba(212, 175, 55, 0.08);
+  background: #1a1511;
 }
 
 .up-from {
@@ -260,16 +257,17 @@ const upgradableRunes = computed(() => runes.filter((r) => r.cubeUpgrade !== nul
 
 .up-num {
   color: var(--color-text-muted);
-  margin-right: 4px;
+  font-size: 0.74rem;
+  margin-right: 6px;
 }
 
 .up-gem {
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
 }
 
 .up-to {
-  color: var(--color-gold-bright);
+  color: var(--color-rune-bright);
   white-space: nowrap;
 }
 
@@ -280,7 +278,7 @@ const upgradableRunes = computed(() => runes.filter((r) => r.cubeUpgrade !== nul
 
   .upgrade-row {
     grid-template-columns: 1fr;
-    gap: 4px;
+    gap: 3px;
   }
 }
 </style>

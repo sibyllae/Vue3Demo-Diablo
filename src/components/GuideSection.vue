@@ -4,15 +4,14 @@
       <div class="section-header">
         <h2 class="section-title">{{ t('guide.title') }}</h2>
         <p class="section-subtitle">{{ t('guide.subtitle') }}</p>
-        <hr class="separator" />
       </div>
 
-      <div class="guide-tabs" role="tablist">
+      <div class="sub-tabs" role="tablist">
         <button
           type="button"
           role="tab"
           :aria-selected="activeTab === 'breakpoints'"
-          class="pill-btn"
+          class="sub-tab"
           :class="{ active: activeTab === 'breakpoints' }"
           @click="activeTab = 'breakpoints'"
         >
@@ -22,7 +21,7 @@
           type="button"
           role="tab"
           :aria-selected="activeTab === 'systems'"
-          class="pill-btn"
+          class="sub-tab"
           :class="{ active: activeTab === 'systems' }"
           @click="activeTab = 'systems'"
         >
@@ -32,7 +31,7 @@
 
       <!-- 8-Class Breakpoints -->
       <div v-if="activeTab === 'breakpoints'" class="bp-shell card">
-        <div class="pill-group bp-class-bar">
+        <div class="pill-group">
           <button
             v-for="cls in classBreakpoints"
             :key="cls.id"
@@ -135,7 +134,7 @@
             </div>
             <ul class="jewel-stats">
               <li v-for="stat in jewel.stats[langKey]" :key="stat">
-                ✦ {{ stat }}
+                {{ stat }}
               </li>
             </ul>
           </article>
@@ -164,57 +163,45 @@ const activeClass = computed(
 </script>
 
 <style scoped>
-.guide-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: var(--space-lg);
-}
-
 .bp-shell {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-}
-
-.bp-class-bar {
-  justify-content: center;
+  gap: 14px;
 }
 
 .bp-note {
-  text-align: center;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   color: var(--color-text-secondary);
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  background: rgba(212, 175, 55, 0.07);
-  border: 1px solid var(--color-border);
+  padding: 9px 12px;
+  border-radius: 2px;
+  background: var(--color-bg-recessed);
+  border-left: 2px solid var(--color-gold);
 }
 
 .bp-tables {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-md);
+  gap: 12px;
 }
 
 .bp-table-card {
-  padding: var(--space-md);
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.025);
+  padding: 12px 14px;
+  border-radius: 2px;
+  background: var(--color-bg-recessed);
   border: 1px solid var(--color-border-subtle);
 }
 
 .bp-table-title {
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 700;
   color: var(--color-gold-bright);
-  margin-bottom: var(--space-sm);
+  margin-bottom: 8px;
 }
 
 .bp-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
 }
 
 .bp-table th,
@@ -224,14 +211,23 @@ const activeClass = computed(
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
+.bp-table tbody tr:nth-child(even) {
+  background: rgba(255, 232, 190, 0.02);
+}
+
+.bp-table tbody tr:hover {
+  background: rgba(184, 155, 98, 0.07);
+}
+
 .bp-table th {
   color: var(--color-text-muted);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
+  font-weight: 600;
 }
 
 .pct-cell {
   font-weight: 700;
-  color: var(--color-text-primary);
+  color: var(--color-rune-bright);
 }
 
 .systems-wrap {
@@ -242,59 +238,62 @@ const activeClass = computed(
 
 .highlights-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-  gap: var(--space-md);
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 12px;
 }
 
 .highlight-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .sys-badge {
   align-self: flex-start;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  padding: 2px 9px;
-  border-radius: var(--radius-pill);
-  color: #e4b8ff;
-  background: rgba(168, 85, 247, 0.18);
-  border: 1px solid rgba(192, 132, 252, 0.4);
+  letter-spacing: 0.05em;
+  padding: 1px 7px;
+  border-radius: 2px;
+  color: #e4a57c;
+  background: rgba(140, 48, 28, 0.16);
+  border: 1px solid rgba(185, 86, 52, 0.45);
 }
 
 .sys-title {
-  font-size: 1rem;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
   font-weight: 700;
   color: var(--color-gold-bright);
 }
 
 .sys-summary {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--color-text-secondary);
   line-height: 1.55;
 }
 
 .jewels-header {
-  text-align: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .jewels-heading {
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   color: var(--color-gold-bright);
 }
 
 .jewels-sub {
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   color: var(--color-text-secondary);
-  margin-top: 4px;
+  margin-top: 3px;
 }
 
 .jewels-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: var(--space-md);
+  gap: 12px;
 }
 
 .jewel-card {
@@ -306,18 +305,21 @@ const activeClass = computed(
 .jewel-head {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .jewel-name {
+  font-family: var(--font-display);
   font-size: 0.98rem;
   font-weight: 700;
   color: var(--color-gold-bright);
 }
 
 .jewel-boss {
-  font-size: 0.76rem;
-  color: #ff9ba8;
+  font-size: 0.74rem;
+  color: var(--color-red-bright);
 }
 
 .jewel-stats {
@@ -325,7 +327,8 @@ const activeClass = computed(
   flex-direction: column;
   gap: 4px;
   font-size: 0.8rem;
-  color: var(--color-text-secondary);
+  color: var(--color-magic);
+  line-height: 1.45;
 }
 
 @media (max-width: 768px) {

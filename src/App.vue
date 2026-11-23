@@ -1,21 +1,26 @@
 <template>
-  <AppHeader />
+  <AppHeader
+    :active-tab="activeTab"
+    :counts="tabCounts"
+    @select-tab="selectTab"
+  />
 
   <main>
     <HeroSection
       :total-runes="totalRunes"
       :total-runewords="totalRunewords"
       :total-cube-recipes="totalCubeRecipes"
+      :active-tab="activeTab"
+      @select-tab="selectTab"
       @focus-search="focusPrimarySearch"
     />
 
     <!-- Runes Section -->
-    <section class="section" id="runes">
+    <section v-show="activeTab === 'runes'" class="section" id="runes">
       <div class="container">
         <div class="section-header">
           <h2 class="section-title">{{ t('runes.title') }}</h2>
           <p class="section-subtitle">{{ t('runes.subtitle') }}</p>
-          <hr class="separator" />
         </div>
 
         <FilterToolbar
@@ -23,7 +28,7 @@
           v-model="runeSearch"
           :placeholder="t('runes.search')"
           :result-count="filteredRunes.length"
-          enable-shortcut
+          :enable-shortcut="activeTab === 'runes'"
         >
           <template #filters>
             <div class="pill-group">
@@ -52,7 +57,7 @@
 
             <div class="chronicle-bar tabular-nums">
               <span class="chronicle-text">
-                {{ t('chronicle.label') }}: {{ runeProgress.collected }} / {{ runeProgress.total }} ({{ runeProgress.percent }}%)
+                {{ t('chronicle.label') }} {{ runeProgress.collected }} / {{ runeProgress.total }} ({{ runeProgress.percent }}%)
               </span>
               <div class="chronicle-track" aria-hidden="true">
                 <div class="chronicle-fill" :style="{ width: `${runeProgress.percent}%` }"></div>
@@ -82,18 +87,19 @@
     </section>
 
     <!-- Runewords Section -->
-    <section class="section" id="runewords">
+    <section v-show="activeTab === 'runewords'" class="section" id="runewords">
       <div class="container">
         <div class="section-header">
           <h2 class="section-title">{{ t('runewords.title') }}</h2>
           <p class="section-subtitle">{{ t('runewords.subtitle') }}</p>
-          <hr class="separator" />
         </div>
 
         <FilterToolbar
+          ref="runewordToolbar"
           v-model="runewordSearch"
           :placeholder="t('runewords.search')"
           :result-count="filteredRunewords.length"
+          :enable-shortcut="activeTab === 'runewords'"
         >
           <template #filters>
             <div class="rw-filter-groups">
@@ -118,6 +124,8 @@
                 </button>
               </div>
 
+              <span class="filter-divider" aria-hidden="true"></span>
+
               <div class="pill-group">
                 <button
                   v-for="cat in runewordCategories"
@@ -130,6 +138,8 @@
                   {{ t(cat.labelKey) }}
                 </button>
               </div>
+
+              <span class="filter-divider" aria-hidden="true"></span>
 
               <div class="pill-group">
                 <button
@@ -156,7 +166,7 @@
             <div class="rw-utility-actions">
               <div class="chronicle-bar tabular-nums">
                 <span class="chronicle-text">
-                  {{ t('chronicle.label') }}: {{ runewordProgress.collected }} / {{ runewordProgress.total }} ({{ runewordProgress.percent }}%)
+                  {{ t('chronicle.label') }} {{ runewordProgress.collected }} / {{ runewordProgress.total }} ({{ runewordProgress.percent }}%)
                 </span>
                 <div class="chronicle-track" aria-hidden="true">
                   <div class="chronicle-fill" :style="{ width: `${runewordProgress.percent}%` }"></div>
@@ -230,6 +240,7 @@
 
     <!-- My Runes Matcher -->
     <RuneMatcherSection
+      v-show="activeTab === 'matcher'"
       :owned-runes="ownedRuneNames"
       :results="matcherResults"
       @toggle-rune="toggleOwnedRune"
@@ -239,26 +250,27 @@
 
     <!-- Horadric Cube Section -->
     <CubeSection
+      v-show="activeTab === 'cube'"
       v-model:category="cubeCategory"
       :recipes="filteredCubeRecipes"
       @inspect-rune="openRuneDetail"
     />
 
     <!-- 8-Class Breakpoints & 2026 RotW/3.4 Guide -->
-    <GuideSection />
+    <GuideSection v-show="activeTab === 'guide'" />
   </main>
 
   <RuneDetailModal
     :rune="inspectedRune"
     @close="inspectedRune = null"
-    @filter-runewords="filterRunewordsByRune"
+    @filter-runewords="handleFilterRunewordsByRune"
   />
 
-  <AppFooter />
+  <AppFooter @select-tab="selectTab" />
 </template>
 
 <script setup>
-import { useTemplateRef } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted, useTemplateRef } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import AppFooter from './components/AppFooter.vue'
 import HeroSection from './components/HeroSection.vue'
@@ -273,8 +285,17 @@ import { useI18n } from './composables/useI18n.js'
 import { useChronicle } from './composables/useChronicle.js'
 import { useD2RFilters } from './composables/useD2RFilters.js'
 
+const VALID_TABS = ['runes', 'runewords', 'matcher', 'cube', 'guide']
+
+function readTabFromHash() {
+  const hash = window.location.hash.replace(/^#/, '')
+  return VALID_TABS.includes(hash) ? hash : 'runes'
+}
+
 const { t } = useI18n()
+const activeTab = ref(readTabFromHash())
 const runeToolbar = useTemplateRef('runeToolbar')
+const runewordToolbar = useTemplateRef('runewordToolbar')
 
 const chronicle = useChronicle()
 const {
@@ -316,6 +337,14 @@ const {
   openRuneDetail,
 } = useD2RFilters(chronicle)
 
+const tabCounts = computed(() => ({
+  runes: totalRunes,
+  runewords: totalRunewords,
+  matcher: matcherResults.value.craftable.length,
+  cube: totalCubeRecipes,
+  guide: null,
+}))
+
 const runeTiers = [
   { value: 'all', labelKey: 'runes.tier.all' },
   { value: 'low', labelKey: 'runes.tier.low' },
@@ -334,16 +363,69 @@ const runewordCategories = [
   { value: 'shield', labelKey: 'runewords.cat.shield' },
 ]
 
-const focusPrimarySearch = () => {
+const selectTab = (tabId) => {
+  if (!VALID_TABS.includes(tabId)) return
+  activeTab.value = tabId
+  if (window.location.hash !== `#${tabId}`) {
+    window.history.replaceState(null, '', `#${tabId}`)
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+const handleFilterRunewordsByRune = (runeName) => {
+  filterRunewordsByRune(runeName)
+  selectTab('runewords')
+}
+
+const focusPrimarySearch = async () => {
+  if (activeTab.value === 'runewords') {
+    runewordToolbar.value?.focus()
+    return
+  }
+  if (activeTab.value !== 'runes') {
+    selectTab('runes')
+    await nextTick()
+  }
   runeToolbar.value?.focus()
 }
+
+const onHashChange = () => {
+  activeTab.value = readTabFromHash()
+}
+
+const onGlobalSearchShortcut = (e) => {
+  if (activeTab.value === 'runes' || activeTab.value === 'runewords') return
+  const tag = document.activeElement?.tagName
+  const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable
+  if ((e.key === '/' && !isTyping) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+    e.preventDefault()
+    focusPrimarySearch()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('hashchange', onHashChange)
+  window.addEventListener('keydown', onGlobalSearchShortcut)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('hashchange', onHashChange)
+  window.removeEventListener('keydown', onGlobalSearchShortcut)
+})
 </script>
 
 <style scoped>
 .rw-filter-groups {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm) var(--space-md);
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.filter-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--color-border);
 }
 
 .rw-utility-actions {
@@ -360,30 +442,35 @@ const focusPrimarySearch = () => {
 }
 
 .chronicle-text {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--color-gold-bright);
   white-space: nowrap;
 }
 
 .chronicle-track {
-  width: 84px;
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.08);
+  width: 78px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--color-bg-recessed);
+  border: 1px solid var(--color-border);
   overflow: hidden;
 }
 
 .chronicle-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--color-gold), var(--color-gold-bright));
-  border-radius: var(--radius-pill);
+  background: var(--color-gold);
   transition: width var(--transition-normal);
 }
 
 .pill-btn--reset {
-  border-color: rgba(196, 30, 58, 0.35);
-  color: #ff9ba8;
+  border-color: var(--color-red-border);
+  color: var(--color-red-bright);
+}
+
+.pill-btn--reset:hover {
+  background: var(--color-red-bg);
+  border-color: var(--color-red-bright);
 }
 
 .active-rune-banner {
@@ -391,22 +478,22 @@ const focusPrimarySearch = () => {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
-  padding: 10px 16px;
-  margin-bottom: var(--space-lg);
-  border-radius: var(--radius-md);
-  background: rgba(212, 175, 55, 0.1);
-  border: 1px solid rgba(212, 175, 55, 0.32);
-  font-size: 0.9rem;
+  padding: 9px 14px;
+  margin-bottom: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-rune-bg);
+  border: 1px solid var(--color-rune-border);
+  font-size: 0.86rem;
 }
 
 .banner-rune {
   font-family: var(--font-display);
-  color: var(--color-gold-bright);
+  color: var(--color-rune-bright);
   margin-left: 4px;
 }
 
 .banner-clear {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--color-gold-bright);
 }
@@ -418,5 +505,13 @@ const focusPrimarySearch = () => {
   gap: var(--space-md);
   padding: var(--space-2xl) 0;
   color: var(--color-text-secondary);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 768px) {
+  .filter-divider {
+    display: none;
+  }
 }
 </style>
