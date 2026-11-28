@@ -8,8 +8,8 @@ const I18N_SYMBOL = Symbol('d2r-i18n')
 
 const translations = {
   'zh-TW': {
-    'meta.title': 'D2R 速查資料庫 — 暗黑破壞神 II：獄火重生攻略工具',
-    'brand.name': 'D2R 速查庫',
+    'meta.title': 'D2R INDEX — 暗黑破壞神 II：獄火重生攻略速查庫',
+    'brand.name': 'D2R INDEX',
     'brand.hub': '導覽首頁',
     // Header & Search
     'header.searchPill': '搜尋 (Q)',
@@ -199,12 +199,12 @@ const translations = {
     'farming.noMagic': '無魔免',
     'farming.uberTitle': '紅門超級崔斯特姆（地獄火炬）5 步驟速查表',
     // Footer & Lang
-    'footer.note': 'D2R 低眩光速查資料庫 · 按 Q 全域搜尋 · 遊戲內容商標歸 Blizzard Entertainment 所有',
+    'footer.note': 'D2R INDEX · 按 Q 全域搜尋 · 遊戲內容與商標歸 Blizzard Entertainment 所有',
     'lang.toggle': 'EN',
   },
   en: {
-    'meta.title': 'D2R Lookup — Diablo II: Resurrected Companion Reference',
-    'brand.name': 'D2R Lookup',
+    'meta.title': 'D2R INDEX — Diablo II: Resurrected Companion Reference',
+    'brand.name': 'D2R INDEX',
     'brand.hub': 'Launchpad',
     'header.searchPill': 'Search (Q)',
     'header.catalogs': 'Catalogs',
@@ -377,7 +377,7 @@ const translations = {
     'farming.noPoison': 'No Poison Immune',
     'farming.noMagic': 'No Magic Immune',
     'farming.uberTitle': 'Pandemonium Event (Uber Tristram Hellfire Torch) 5-Step Checklist',
-    'footer.note': 'D2R Low-Glare Companion Reference · Press Q to Search · Diablo II is a trademark of Blizzard Entertainment',
+    'footer.note': 'D2R INDEX · Press Q to Search · Diablo II is a trademark of Blizzard Entertainment',
     'lang.toggle': '繁中',
   },
 }

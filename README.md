@@ -1,4 +1,4 @@
-# D2R 速查資料庫 — 暗黑破壞神 II：獄火重生
+# D2R INDEX — 暗黑破壞神 II：獄火重生速查資料庫
 
 > Diablo II: Resurrected 低眩光、高密度雙語速查工具（依 **Obsidian Lookup UI/UX** 規範打造，收錄至《術士君臨 Reign of the Warlock》與 Patch 3.4）
 
