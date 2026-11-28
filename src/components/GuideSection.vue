@@ -1,340 +1,240 @@
 <template>
-  <section class="section" id="guide">
+  <section class="view-shell" id="breakpoints-top">
     <div class="container">
-      <div class="section-header">
-        <h2 class="section-title">{{ t('guide.title') }}</h2>
-        <p class="section-subtitle">{{ t('guide.subtitle') }}</p>
-      </div>
-
-      <div class="sub-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="activeTab === 'breakpoints'"
-          class="sub-tab"
-          :class="{ active: activeTab === 'breakpoints' }"
-          @click="activeTab = 'breakpoints'"
-        >
-          {{ t('guide.tabBreakpoints') }}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="activeTab === 'systems'"
-          class="sub-tab"
-          :class="{ active: activeTab === 'systems' }"
-          @click="activeTab = 'systems'"
-        >
-          {{ t('guide.tabSystems') }}
+      <div class="view-topbar">
+        <div>
+          <h1 class="obs-section-heading obs-section-heading--secondary">{{ t('bp.title') }}</h1>
+          <p class="obs-section-desc">{{ t('bp.desc') }}</p>
+        </div>
+        <button type="button" class="hub-back-btn" @click="$emit('go-home')">
+          ← {{ t('brand.hub') }}
         </button>
       </div>
 
-      <!-- 8-Class Breakpoints -->
-      <div v-if="activeTab === 'breakpoints'" class="bp-shell card">
-        <div class="pill-group">
-          <button
-            v-for="cls in classBreakpoints"
-            :key="cls.id"
-            type="button"
-            class="pill-btn"
-            :class="{ active: selectedClassId === cls.id }"
-            @click="selectedClassId = cls.id"
-          >
-            {{ cls.name[langKey] }}
-          </button>
+      <div class="subcat-grid" role="tablist">
+        <button
+          type="button"
+          class="subcat-tile"
+          :class="{ active: filters.bpTab === 'frames' }"
+          @click="filters.bpTab = 'frames'"
+        >
+          <span>⏱ {{ t('bp.tabFrames') }}</span>
+        </button>
+        <button
+          type="button"
+          class="subcat-tile"
+          :class="{ active: filters.bpTab === 'systems' }"
+          @click="filters.bpTab = 'systems'"
+        >
+          <span>✦ {{ t('bp.tabSystems') }}</span>
+        </button>
+      </div>
+
+      <template v-if="filters.bpTab === 'frames'">
+        <div class="filter-panel">
+          <div class="chip-row">
+            <button
+              v-for="cls in classBreakpoints"
+              :key="cls.id"
+              type="button"
+              class="obs-chip"
+              :class="{ active: filters.bpClass === cls.id }"
+              @click="filters.bpClass = cls.id"
+            >
+              {{ cls.name[langKey] }}
+            </button>
+          </div>
+          <p class="class-note">{{ activeClass.note[langKey] }}</p>
         </div>
 
-        <p class="bp-note">{{ activeClass.note[langKey] }}</p>
-
-        <div class="bp-tables">
-          <div class="bp-table-card">
-            <h3 class="bp-table-title">FCR · {{ t('guide.fcrLabel') }}</h3>
-            <table class="bp-table tabular-nums">
+        <div class="bp-grid">
+          <div class="obs-table-wrap">
+            <div class="bp-card-head">{{ t('bp.fcr') }}</div>
+            <table class="obs-table tabular-nums">
               <thead>
                 <tr>
                   <th>FCR %</th>
-                  <th>{{ t('guide.frames') }}</th>
+                  <th>{{ t('bp.frames') }}</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="row in activeClass.fcr" :key="row.pct">
-                  <td class="pct-cell">{{ row.pct }}%</td>
-                  <td>{{ row.frames }}</td>
+                <tr
+                  v-for="row in activeClass.fcr"
+                  :key="`fcr-${row.pct}`"
+                  :class="{ 'obs-row--diff': isTarget('fcr', row.pct) }"
+                >
+                  <td class="pct-col">
+                    {{ row.pct }}%
+                    <span v-if="isTarget('fcr', row.pct)" class="scope-badge">{{ t('bp.targetBadge') }}</span>
+                  </td>
+                  <td>{{ row.frames }} f</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <div class="bp-table-card">
-            <h3 class="bp-table-title">FHR · {{ t('guide.fhrLabel') }}</h3>
-            <table class="bp-table tabular-nums">
+          <div class="obs-table-wrap">
+            <div class="bp-card-head">{{ t('bp.fhr') }}</div>
+            <table class="obs-table tabular-nums">
               <thead>
                 <tr>
                   <th>FHR %</th>
-                  <th>{{ t('guide.frames') }}</th>
+                  <th>{{ t('bp.frames') }}</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="row in activeClass.fhr" :key="row.pct">
-                  <td class="pct-cell">{{ row.pct }}%</td>
-                  <td>{{ row.frames }}</td>
+                <tr
+                  v-for="row in activeClass.fhr"
+                  :key="`fhr-${row.pct}`"
+                  :class="{ 'obs-row--diff': isTarget('fhr', row.pct) }"
+                >
+                  <td class="pct-col">
+                    {{ row.pct }}%
+                    <span v-if="isTarget('fhr', row.pct)" class="scope-badge">{{ t('bp.targetBadge') }}</span>
+                  </td>
+                  <td>{{ row.frames }} f</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <div class="bp-table-card">
-            <h3 class="bp-table-title">FBR · {{ t('guide.fbrLabel') }}</h3>
-            <table class="bp-table tabular-nums">
+          <div class="obs-table-wrap">
+            <div class="bp-card-head">{{ t('bp.fbr') }}</div>
+            <table class="obs-table tabular-nums">
               <thead>
                 <tr>
                   <th>FBR %</th>
-                  <th>{{ t('guide.frames') }}</th>
+                  <th>{{ t('bp.frames') }}</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="row in activeClass.fbr" :key="row.pct">
-                  <td class="pct-cell">{{ row.pct }}%</td>
-                  <td>{{ row.frames }}</td>
+                <tr
+                  v-for="row in activeClass.fbr"
+                  :key="`fbr-${row.pct}`"
+                  :class="{ 'obs-row--diff': isTarget('fbr', row.pct) }"
+                >
+                  <td class="pct-col">{{ row.pct }}%</td>
+                  <td>{{ row.frames }} f</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
-      </div>
+      </template>
 
-      <!-- Reign of the Warlock / 3.4 Systems & Colossal Jewels -->
-      <div v-else class="systems-wrap">
-        <div class="highlights-grid">
+      <template v-else>
+        <div class="card-stack">
           <article
-            v-for="item in newSystemsHighlights"
-            :key="item.id"
-            class="highlight-card card"
+            v-for="sys in newSystemsHighlights"
+            :key="sys.id"
+            class="entity-card"
           >
-            <span class="sys-badge">{{ item.tag }}</span>
-            <h3 class="sys-title">{{ item.title[langKey] }}</h3>
-            <p class="sys-summary">{{ item.summary[langKey] }}</p>
-          </article>
-        </div>
-
-        <div class="jewels-header">
-          <h3 class="jewels-heading">{{ t('guide.colossalTitle') }}</h3>
-          <p class="jewels-sub">{{ t('guide.colossalSub') }}</p>
-        </div>
-
-        <div class="jewels-grid">
-          <article
-            v-for="jewel in colossalJewels"
-            :key="jewel.id"
-            class="jewel-card card"
-          >
-            <div class="jewel-head">
-              <h4 class="jewel-name">{{ jewel.name[langKey] }}</h4>
-              <span class="jewel-boss">{{ jewel.boss[langKey] }}</span>
+            <div class="entity-header">
+              <div class="entity-title-group">
+                <h2 class="entity-title">{{ sys.title[langKey] }}</h2>
+                <span class="scope-badge">{{ sys.tag }}</span>
+              </div>
             </div>
-            <ul class="jewel-stats">
-              <li v-for="stat in jewel.stats[langKey]" :key="stat">
-                {{ stat }}
-              </li>
-            </ul>
+            <div class="sys-body">
+              <p>{{ sys.summary[langKey] }}</p>
+            </div>
           </article>
         </div>
-      </div>
+
+        <div class="systems-bridge">
+          <button
+            type="button"
+            class="zero-reset-btn"
+            @click="$emit('view-colossal-jewels')"
+          >
+            💎 {{ t('charms.cat.colossal-jewel') }} →
+          </button>
+        </div>
+      </template>
     </div>
   </section>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import {
-  classBreakpoints,
-  colossalJewels,
-  newSystemsHighlights,
-} from '../data/breakpointsAndEndgame.js'
+import { computed } from 'vue'
+import { classBreakpoints, newSystemsHighlights } from '../data/breakpointsAndEndgame.js'
 import { useI18n } from '../composables/useI18n.js'
 
+const { filters } = defineProps({
+  filters: { type: Object, required: true },
+})
+
+defineEmits(['go-home', 'view-colossal-jewels'])
+
 const { t, langKey } = useI18n()
-const activeTab = ref('breakpoints')
-const selectedClassId = ref('warlock')
+
+// Critical meta thresholds highlighted via `--semantic-diff-bg`
+const META_TARGETS = {
+  warlock: { fcr: [75, 125], fhr: [56, 86], fbr: [32, 52] },
+  sorceress: { fcr: [63, 105], fhr: [60, 86], fbr: [48] },
+  paladin: { fcr: [75, 125], fhr: [48, 86], fbr: [32] },
+  necromancer: { fcr: [75, 125], fhr: [56, 86], fbr: [32, 52] },
+  assassin: { fcr: [65, 102], fhr: [48, 86], fbr: [32] },
+  barbarian: { fcr: [63, 105], fhr: [48, 86], fbr: [42] },
+  amazon: { fcr: [68, 99], fhr: [52, 86], fbr: [32] },
+  druid: { fcr: [99, 163], fhr: [63, 99], fbr: [32, 52] },
+}
 
 const activeClass = computed(
-  () => classBreakpoints.find((c) => c.id === selectedClassId.value) ?? classBreakpoints[0],
+  () => classBreakpoints.find((c) => c.id === filters.bpClass) ?? classBreakpoints[0],
 )
+
+function isTarget(stat, pct) {
+  return META_TARGETS[activeClass.value.id]?.[stat]?.includes(pct) ?? false
+}
 </script>
 
 <style scoped>
-.bp-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.class-note {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
 }
 
-.bp-note {
-  font-size: 0.84rem;
-  color: var(--color-text-secondary);
-  padding: 9px 12px;
-  border-radius: 2px;
-  background: var(--color-bg-recessed);
-  border-left: 2px solid var(--color-gold);
-}
-
-.bp-tables {
+.bp-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
 }
 
-.bp-table-card {
-  padding: 12px 14px;
-  border-radius: 2px;
-  background: var(--color-bg-recessed);
-  border: 1px solid var(--color-border-subtle);
-}
-
-.bp-table-title {
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--color-gold-bright);
-  margin-bottom: 8px;
-}
-
-.bp-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.82rem;
-}
-
-.bp-table th,
-.bp-table td {
-  padding: 6px 8px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-border-subtle);
-}
-
-.bp-table tbody tr:nth-child(even) {
-  background: rgba(255, 232, 190, 0.02);
-}
-
-.bp-table tbody tr:hover {
-  background: rgba(184, 155, 98, 0.07);
-}
-
-.bp-table th {
-  color: var(--color-text-muted);
-  font-size: 0.74rem;
-  font-weight: 600;
-}
-
-.pct-cell {
-  font-weight: 700;
-  color: var(--color-rune-bright);
-}
-
-.systems-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xl);
-}
-
-.highlights-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-  gap: 12px;
-}
-
-.highlight-card {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.sys-badge {
-  align-self: flex-start;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  padding: 1px 7px;
-  border-radius: 2px;
-  color: #e4a57c;
-  background: rgba(140, 48, 28, 0.16);
-  border: 1px solid rgba(185, 86, 52, 0.45);
-}
-
-.sys-title {
-  font-family: var(--font-display);
-  font-size: 0.98rem;
-  font-weight: 700;
-  color: var(--color-gold-bright);
-}
-
-.sys-summary {
-  font-size: 0.82rem;
-  color: var(--color-text-secondary);
-  line-height: 1.55;
-}
-
-.jewels-header {
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--color-border-subtle);
-}
-
-.jewels-heading {
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  color: var(--color-gold-bright);
-}
-
-.jewels-sub {
-  font-size: 0.82rem;
-  color: var(--color-text-secondary);
-  margin-top: 3px;
-}
-
-.jewels-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 12px;
-}
-
-.jewel-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.jewel-head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--color-border-subtle);
-}
-
-.jewel-name {
-  font-family: var(--font-display);
-  font-size: 0.98rem;
-  font-weight: 700;
-  color: var(--color-gold-bright);
-}
-
-.jewel-boss {
-  font-size: 0.74rem;
-  color: var(--color-red-bright);
-}
-
-.jewel-stats {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.8rem;
-  color: var(--color-magic);
-  line-height: 1.45;
-}
-
-@media (max-width: 768px) {
-  .bp-tables,
-  .jewels-grid {
-    grid-template-columns: 1fr;
+@media (min-width: 768px) {
+  .bp-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+.bp-card-head {
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--semantic-highlight);
+  background: var(--bg-surface-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pct-col {
+  font-weight: 600;
+  color: var(--semantic-craft);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sys-body {
+  padding: 12px 14px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.systems-bridge {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
 }
 </style>

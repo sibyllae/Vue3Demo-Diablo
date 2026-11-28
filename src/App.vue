@@ -1,303 +1,187 @@
 <template>
   <AppHeader
-    :active-tab="activeTab"
-    :counts="tabCounts"
-    @select-tab="selectTab"
+    :active-view="activeView"
+    @select-view="onSelectView"
+    @open-search="searchModalOpen = true"
   />
 
-  <main>
-    <HeroSection
-      :total-runes="totalRunes"
-      :total-runewords="totalRunewords"
-      :total-cube-recipes="totalCubeRecipes"
-      :active-tab="activeTab"
-      @select-tab="selectTab"
-      @focus-search="focusPrimarySearch"
+  <main class="obs-main">
+    <!-- Home: Zero-Fluff Icon Launchpad -->
+    <LaunchpadView
+      v-if="activeView === 'home'"
+      :rune-progress="runeProgress"
+      :runeword-progress="runewordProgress"
+      :craftable-count="matcherResults.craftable.length"
+      @select-view="onSelectView"
+      @open-search="searchModalOpen = true"
     />
 
-    <!-- Runes Section -->
-    <section v-show="activeTab === 'runes'" class="section" id="runes">
-      <div class="container">
-        <div class="section-header">
-          <h2 class="section-title">{{ t('runes.title') }}</h2>
-          <p class="section-subtitle">{{ t('runes.subtitle') }}</p>
-        </div>
+    <!-- Core Catalog 1: 33 Runes -->
+    <RunesCatalogView
+      v-else-if="activeView === 'runes'"
+      :filters="filters"
+      :collected-rune-ids="collectedRuneIds"
+      :pulsed-slug="pulsedSlug"
+      @go-home="onSelectView('home')"
+      @jump-slug="handleJumpSlug"
+      @toggle-collected="toggleCollectedRune"
+      @inspect-rune="openRuneDetail"
+      @filter-runewords-by-rune="handleFilterRunewordsByRune"
+    />
 
-        <FilterToolbar
-          ref="runeToolbar"
-          v-model="runeSearch"
-          :placeholder="t('runes.search')"
-          :result-count="filteredRunes.length"
-          :enable-shortcut="activeTab === 'runes'"
-        >
-          <template #filters>
-            <div class="pill-group">
-              <button
-                v-for="tier in runeTiers"
-                :key="tier.value"
-                type="button"
-                class="pill-btn"
-                :class="{ active: runeTier === tier.value }"
-                :aria-pressed="runeTier === tier.value"
-                @click="runeTier = tier.value"
-              >
-                {{ t(tier.labelKey) }}
-              </button>
+    <!-- Core Catalog 2: 98 Runewords -->
+    <RunewordsCatalogView
+      v-else-if="activeView === 'runewords'"
+      :filters="filters"
+      :collected-runeword-ids="collectedRunewordIds"
+      :pulsed-slug="pulsedSlug"
+      @go-home="onSelectView('home')"
+      @jump-slug="handleJumpSlug"
+      @toggle-collected="toggleCollectedRuneword"
+      @inspect-rune="openRuneDetail"
+      @browse-bases="handleBrowseBases"
+    />
 
-              <button
-                type="button"
-                class="pill-btn"
-                :class="{ active: runeOnlyUncollected }"
-                :aria-pressed="runeOnlyUncollected"
-                @click="runeOnlyUncollected = !runeOnlyUncollected"
-              >
-                {{ t('runewords.onlyUncollected') }}
-              </button>
-            </div>
+    <!-- Core Catalog 3: Base Items & Max Sockets -->
+    <BasesCatalogView
+      v-else-if="activeView === 'bases'"
+      :filters="filters"
+      :pulsed-slug="pulsedSlug"
+      @go-home="onSelectView('home')"
+      @jump-slug="handleJumpSlug"
+      @jump-runeword="handleJumpRuneword"
+      @filter-runewords-by-base="handleFilterRunewordsByBase"
+    />
 
-            <div class="chronicle-bar tabular-nums">
-              <span class="chronicle-text">
-                {{ t('chronicle.label') }} {{ runeProgress.collected }} / {{ runeProgress.total }} ({{ runeProgress.percent }}%)
-              </span>
-              <div class="chronicle-track" aria-hidden="true">
-                <div class="chronicle-fill" :style="{ width: `${runeProgress.percent}%` }"></div>
-              </div>
-            </div>
-          </template>
-        </FilterToolbar>
+    <!-- Core Catalog 4: Sunder Charms, Unique Charms & Colossal Jewels -->
+    <CharmsCatalogView
+      v-else-if="activeView === 'charms'"
+      :filters="filters"
+      :pulsed-slug="pulsedSlug"
+      @go-home="onSelectView('home')"
+      @jump-slug="handleJumpSlug"
+    />
 
-        <div v-if="filteredRunes.length > 0" class="grid-runes">
-          <RuneCard
-            v-for="rune in filteredRunes"
-            :key="rune.id"
-            :rune="rune"
-            :collected="collectedRuneIds.has(rune.id)"
-            @select="openRuneDetail"
-            @toggle-collected="toggleCollectedRune"
-          />
-        </div>
+    <!-- Core Catalog 5: 4-Series Crafted Items & Horadric Cube -->
+    <CubeSection
+      v-else-if="activeView === 'cube'"
+      :filters="filters"
+      :pulsed-slug="pulsedSlug"
+      @go-home="onSelectView('home')"
+      @jump-slug="handleJumpSlug"
+      @inspect-rune="openRuneDetail"
+    />
 
-        <div v-else class="empty-state">
-          <p>{{ t('runes.empty') }}</p>
-          <button type="button" class="pill-btn" @click="resetRuneFilters">
-            {{ t('common.clear') }}
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Runewords Section -->
-    <section v-show="activeTab === 'runewords'" class="section" id="runewords">
-      <div class="container">
-        <div class="section-header">
-          <h2 class="section-title">{{ t('runewords.title') }}</h2>
-          <p class="section-subtitle">{{ t('runewords.subtitle') }}</p>
-        </div>
-
-        <FilterToolbar
-          ref="runewordToolbar"
-          v-model="runewordSearch"
-          :placeholder="t('runewords.search')"
-          :result-count="filteredRunewords.length"
-          :enable-shortcut="activeTab === 'runewords'"
-        >
-          <template #filters>
-            <div class="rw-filter-groups">
-              <div class="pill-group">
-                <button
-                  type="button"
-                  class="pill-btn"
-                  :class="{ active: runewordSockets === 'all' }"
-                  @click="runewordSockets = 'all'"
-                >
-                  {{ t('runewords.socketAll') }}
-                </button>
-                <button
-                  v-for="sock in socketOptions"
-                  :key="sock"
-                  type="button"
-                  class="pill-btn tabular-nums"
-                  :class="{ active: runewordSockets === sock }"
-                  @click="runewordSockets = sock"
-                >
-                  {{ t('runewords.sockets', { count: sock }) }}
-                </button>
-              </div>
-
-              <span class="filter-divider" aria-hidden="true"></span>
-
-              <div class="pill-group">
-                <button
-                  v-for="cat in runewordCategories"
-                  :key="cat.value"
-                  type="button"
-                  class="pill-btn"
-                  :class="{ active: runewordCategory === cat.value }"
-                  @click="runewordCategory = cat.value"
-                >
-                  {{ t(cat.labelKey) }}
-                </button>
-              </div>
-
-              <span class="filter-divider" aria-hidden="true"></span>
-
-              <div class="pill-group">
-                <button
-                  type="button"
-                  class="pill-btn"
-                  :class="{ active: runewordPatch === 'all' }"
-                  @click="runewordPatch = 'all'"
-                >
-                  {{ t('runewords.patchAll') }}
-                </button>
-                <button
-                  v-for="p in patchOptions"
-                  :key="p"
-                  type="button"
-                  class="pill-btn"
-                  :class="{ active: runewordPatch === p }"
-                  @click="runewordPatch = p"
-                >
-                  {{ p }}
-                </button>
-              </div>
-            </div>
-
-            <div class="rw-utility-actions">
-              <div class="chronicle-bar tabular-nums">
-                <span class="chronicle-text">
-                  {{ t('chronicle.label') }} {{ runewordProgress.collected }} / {{ runewordProgress.total }} ({{ runewordProgress.percent }}%)
-                </span>
-                <div class="chronicle-track" aria-hidden="true">
-                  <div class="chronicle-fill" :style="{ width: `${runewordProgress.percent}%` }"></div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                class="pill-btn"
-                :class="{ active: runewordOnlyUncollected }"
-                @click="runewordOnlyUncollected = !runewordOnlyUncollected"
-              >
-                {{ t('runewords.onlyUncollected') }}
-              </button>
-
-              <button
-                type="button"
-                class="pill-btn"
-                @click="expandAllRunewords = !expandAllRunewords"
-              >
-                {{ expandAllRunewords ? t('runewords.collapseAll') : t('runewords.expandAll') }}
-              </button>
-
-              <button
-                v-if="hasActiveRunewordFilters"
-                type="button"
-                class="pill-btn pill-btn--reset"
-                @click="resetRunewordFilters"
-              >
-                {{ t('common.clear') }}
-              </button>
-            </div>
-          </template>
-        </FilterToolbar>
-
-        <!-- Active Rune Filter Banner -->
-        <div v-if="selectedRuneFilter" class="active-rune-banner">
-          <span>
-            {{ t('runewords.activeRuneFilter') }}
-            <strong class="banner-rune">{{ selectedRuneFilter }}</strong>
-          </span>
-          <button
-            type="button"
-            class="banner-clear"
-            @click="selectedRuneFilter = null"
-          >
-            ✕ {{ t('common.clear') }}
-          </button>
-        </div>
-
-        <div v-if="filteredRunewords.length > 0" class="grid-runewords">
-          <RunewordCard
-            v-for="rw in filteredRunewords"
-            :key="rw.id"
-            :runeword="rw"
-            :force-expanded="expandAllRunewords"
-            :collected="collectedRunewordIds.has(rw.id)"
-            @inspect-rune="openRuneDetail"
-            @toggle-collected="toggleCollectedRuneword"
-          />
-        </div>
-
-        <div v-else class="empty-state">
-          <p>{{ t('runewords.empty') }}</p>
-          <button type="button" class="pill-btn" @click="resetRunewordFilters">
-            {{ t('common.clear') }}
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- My Runes Matcher -->
+    <!-- Tool 1: My Runes Stash Calculator -->
     <RuneMatcherSection
-      v-show="activeTab === 'matcher'"
+      v-else-if="activeView === 'matcher'"
       :owned-runes="ownedRuneNames"
       :results="matcherResults"
+      @go-home="onSelectView('home')"
       @toggle-rune="toggleOwnedRune"
       @preset="selectOwnedPreset"
       @inspect-rune="openRuneDetail"
+      @jump-runeword="handleJumpRuneword"
     />
 
-    <!-- Horadric Cube Section -->
-    <CubeSection
-      v-show="activeTab === 'cube'"
-      v-model:category="cubeCategory"
-      :recipes="filteredCubeRecipes"
-      @inspect-rune="openRuneDetail"
+    <!-- Tool 2: Legacy vs D2R Diff-Highlighted Translation Table -->
+    <TranslationsView
+      v-else-if="activeView === 'translations'"
+      :filters="filters"
+      :pulsed-slug="pulsedSlug"
+      @go-home="onSelectView('home')"
+      @navigate-link="handleTranslationLink"
     />
 
-    <!-- 8-Class Breakpoints & 2026 RotW/3.4 Guide -->
-    <GuideSection v-show="activeTab === 'guide'" />
+    <!-- Tool 3: 8-Class Breakpoints & RotW Systems -->
+    <GuideSection
+      v-else-if="activeView === 'breakpoints'"
+      :filters="filters"
+      @go-home="onSelectView('home')"
+      @view-colossal-jewels="navigateTo('charms', { charmQ: '', charmCat: 'colossal-jewel' })"
+    />
+
+    <!-- Tool 4: Act 1/2/3/5 Mercenary Guide -->
+    <MercsView
+      v-else-if="activeView === 'mercs'"
+      :pulsed-slug="pulsedSlug"
+      @go-home="onSelectView('home')"
+      @jump-runeword="handleJumpRuneword"
+    />
+
+    <!-- Tool 5: Alvl 85 Farming Immunity Matrix & Pandemonium Ubers -->
+    <FarmingView
+      v-else-if="activeView === 'farming'"
+      :filters="filters"
+      :pulsed-slug="pulsedSlug"
+      @go-home="onSelectView('home')"
+    />
   </main>
 
+  <!-- Mobile Filter Elevator (`直達電梯` — SKILL Section 4.E.5) -->
+  <button
+    v-if="showElevator && activeView !== 'home'"
+    type="button"
+    class="floating-elevator-btn"
+    :class="{ 'floating-elevator-btn--shifted': showStandaloneBack }"
+    @click="scrollToTopFilters"
+  >
+    {{ t('common.elevator') }}
+  </button>
+
+  <!-- Standalone PWA Back-Navigation Aid (`←` — SKILL Section 4.H) -->
+  <button
+    v-if="showStandaloneBack"
+    type="button"
+    class="pwa-back-btn"
+    :aria-label="t('common.pwaBack')"
+    @click="handleStandaloneBack"
+  >
+    ← {{ t('common.pwaBack') }}
+  </button>
+
+  <!-- Keyboard-First Global Search Modal (`Q`) -->
+  <GlobalSearchModal
+    v-model:open="searchModalOpen"
+    @navigate="handleSearchNavigate"
+  />
+
+  <!-- Rune Quick Inspector Modal -->
   <RuneDetailModal
     :rune="inspectedRune"
     @close="inspectedRune = null"
     @filter-runewords="handleFilterRunewordsByRune"
+    @jump-runeword="handleJumpRuneword"
   />
 
-  <AppFooter @select-tab="selectTab" />
+  <AppFooter />
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onMounted, onUnmounted, useTemplateRef } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import AppFooter from './components/AppFooter.vue'
-import HeroSection from './components/HeroSection.vue'
-import FilterToolbar from './components/FilterToolbar.vue'
-import RuneCard from './components/RuneCard.vue'
-import RuneDetailModal from './components/RuneDetailModal.vue'
-import RunewordCard from './components/RunewordCard.vue'
-import RuneMatcherSection from './components/RuneMatcherSection.vue'
+import LaunchpadView from './components/LaunchpadView.vue'
+import RunesCatalogView from './components/RunesCatalogView.vue'
+import RunewordsCatalogView from './components/RunewordsCatalogView.vue'
+import BasesCatalogView from './components/BasesCatalogView.vue'
+import CharmsCatalogView from './components/CharmsCatalogView.vue'
 import CubeSection from './components/CubeSection.vue'
+import RuneMatcherSection from './components/RuneMatcherSection.vue'
+import TranslationsView from './components/TranslationsView.vue'
 import GuideSection from './components/GuideSection.vue'
+import MercsView from './components/MercsView.vue'
+import FarmingView from './components/FarmingView.vue'
+import GlobalSearchModal from './components/GlobalSearchModal.vue'
+import RuneDetailModal from './components/RuneDetailModal.vue'
+import { runes } from './data/runes.js'
+import { makeSlug } from './utils/formatters.js'
 import { useI18n } from './composables/useI18n.js'
 import { useChronicle } from './composables/useChronicle.js'
-import { useD2RFilters } from './composables/useD2RFilters.js'
-
-const VALID_TABS = ['runes', 'runewords', 'matcher', 'cube', 'guide']
-
-function readTabFromHash() {
-  const hash = window.location.hash.replace(/^#/, '')
-  return VALID_TABS.includes(hash) ? hash : 'runes'
-}
+import { useUrlState } from './composables/useUrlState.js'
 
 const { t } = useI18n()
-const activeTab = ref(readTabFromHash())
-const runeToolbar = useTemplateRef('runeToolbar')
-const runewordToolbar = useTemplateRef('runewordToolbar')
 
-const chronicle = useChronicle()
 const {
   collectedRuneIds,
   collectedRunewordIds,
@@ -309,209 +193,199 @@ const {
   toggleCollectedRuneword,
   toggleOwnedRune,
   selectOwnedPreset,
-} = chronicle
+} = useChronicle()
 
 const {
-  totalRunes,
-  totalRunewords,
-  totalCubeRecipes,
-  runeSearch,
-  runeTier,
-  runeOnlyUncollected,
-  inspectedRune,
-  runewordSearch,
-  runewordSockets,
-  runewordCategory,
-  runewordPatch,
-  runewordOnlyUncollected,
-  selectedRuneFilter,
-  expandAllRunewords,
-  cubeCategory,
-  filteredRunes,
-  filteredRunewords,
-  filteredCubeRecipes,
-  hasActiveRunewordFilters,
-  resetRuneFilters,
-  resetRunewordFilters,
-  filterRunewordsByRune,
-  openRuneDetail,
-} = useD2RFilters(chronicle)
+  activeView,
+  filters,
+  pulsedSlug,
+  navHistoryDepth,
+  readFromLocation,
+  navigateTo,
+  scrollToSlug,
+} = useUrlState()
 
-const tabCounts = computed(() => ({
-  runes: totalRunes,
-  runewords: totalRunewords,
-  matcher: matcherResults.value.craftable.length,
-  cube: totalCubeRecipes,
-  guide: null,
-}))
+const searchModalOpen = ref(false)
+const inspectedRune = ref(null)
+const showElevator = ref(false)
+const isStandalonePwa = ref(false)
 
-const runeTiers = [
-  { value: 'all', labelKey: 'runes.tier.all' },
-  { value: 'low', labelKey: 'runes.tier.low' },
-  { value: 'mid', labelKey: 'runes.tier.mid' },
-  { value: 'high', labelKey: 'runes.tier.high' },
-]
+const showStandaloneBack = computed(
+  () => isStandalonePwa.value && activeView.value !== 'home',
+)
 
-const socketOptions = [2, 3, 4, 5, 6]
-const patchOptions = ['RotW', '3.4', '2.6', '2.4']
-
-const runewordCategories = [
-  { value: 'all', labelKey: 'runewords.cat.all' },
-  { value: 'weapon', labelKey: 'runewords.cat.weapon' },
-  { value: 'armor', labelKey: 'runewords.cat.armor' },
-  { value: 'helm', labelKey: 'runewords.cat.helm' },
-  { value: 'shield', labelKey: 'runewords.cat.shield' },
-]
-
-const selectTab = (tabId) => {
-  if (!VALID_TABS.includes(tabId)) return
-  activeTab.value = tabId
-  if (window.location.hash !== `#${tabId}`) {
-    window.history.replaceState(null, '', `#${tabId}`)
-  }
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+function onSelectView(viewId, preset = null) {
+  navigateTo(viewId, preset, '')
 }
 
-const handleFilterRunewordsByRune = (runeName) => {
-  filterRunewordsByRune(runeName)
-  selectTab('runewords')
+function handleJumpSlug(slug) {
+  const url = new URL(window.location.href)
+  url.hash = `#${slug}`
+  window.history.replaceState(null, '', url.toString())
+  scrollToSlug(slug)
 }
 
-const focusPrimarySearch = async () => {
-  if (activeTab.value === 'runewords') {
-    runewordToolbar.value?.focus()
-    return
-  }
-  if (activeTab.value !== 'runes') {
-    selectTab('runes')
-    await nextTick()
-  }
-  runeToolbar.value?.focus()
+function openRuneDetail(runeOrName) {
+  const target =
+    typeof runeOrName === 'string'
+      ? runes.find((r) => r.name === runeOrName)
+      : runeOrName
+  if (target) inspectedRune.value = target
 }
 
-const onHashChange = () => {
-  activeTab.value = readTabFromHash()
+function handleFilterRunewordsByRune(runeName) {
+  inspectedRune.value = null
+  navigateTo('runewords', {
+    rwQ: '',
+    rwCat: 'all',
+    rwSockets: 'all',
+    rwPatch: 'all',
+    rwRune: runeName,
+    rwMode: 'contains',
+    rwUncollected: false,
+  })
 }
 
-const onGlobalSearchShortcut = (e) => {
-  if (activeTab.value === 'runes' || activeTab.value === 'runewords') return
-  const tag = document.activeElement?.tagName
-  const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable
-  if ((e.key === '/' && !isTyping) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
-    e.preventDefault()
-    focusPrimarySearch()
+function handleJumpRuneword(rwName) {
+  inspectedRune.value = null
+  navigateTo(
+    'runewords',
+    {
+      rwQ: '',
+      rwCat: 'all',
+      rwSockets: 'all',
+      rwPatch: 'all',
+      rwRune: 'all',
+      rwUncollected: false,
+    },
+    makeSlug('rw', rwName),
+  )
+}
+
+function handleBrowseBases(sockets) {
+  navigateTo('bases', {
+    baseQ: '',
+    baseCat: 'all',
+    baseSockets: sockets,
+  })
+}
+
+function handleFilterRunewordsByBase(base) {
+  const catMap = {
+    melee: 'weapon',
+    polearm: 'weapon',
+    'missile-dagger': 'weapon',
+    armor: 'armor',
+    shield: 'shield',
+    'helm-grimoire': base.id.includes('grimoire') ? 'shield' : 'helm',
   }
+  navigateTo('runewords', {
+    rwQ: '',
+    rwCat: catMap[base.category] ?? 'all',
+    rwSockets: 'all',
+    rwPatch: 'all',
+    rwRune: 'all',
+    rwUncollected: false,
+  })
+}
+
+function handleTranslationLink(link) {
+  if (!link) return
+  navigateTo(link.view, null, link.slug || '')
+}
+
+function handleSearchNavigate({ view, preset, slug }) {
+  navigateTo(view, preset, slug)
+}
+
+function scrollToTopFilters() {
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' })
+}
+
+function handleStandaloneBack() {
+  if (navHistoryDepth.value > 0) {
+    navHistoryDepth.value -= 1
+    window.history.back()
+  } else {
+    navigateTo('home')
+  }
+}
+
+function onScroll() {
+  showElevator.value = window.scrollY > window.innerHeight * 1.5
+}
+
+function onPopState() {
+  readFromLocation()
+}
+
+let standaloneMql = null
+function updateStandaloneState() {
+  isStandalonePwa.value =
+    Boolean(window.matchMedia?.('(display-mode: standalone)').matches) ||
+    Boolean(window.navigator?.standalone)
 }
 
 onMounted(() => {
-  window.addEventListener('hashchange', onHashChange)
-  window.addEventListener('keydown', onGlobalSearchShortcut)
+  readFromLocation()
+  updateStandaloneState()
+  standaloneMql = window.matchMedia?.('(display-mode: standalone)')
+  standaloneMql?.addEventListener?.('change', updateStandaloneState)
+  window.addEventListener('popstate', onPopState)
+  window.addEventListener('hashchange', onPopState)
+  window.addEventListener('scroll', onScroll, { passive: true })
 })
 
 onUnmounted(() => {
-  window.removeEventListener('hashchange', onHashChange)
-  window.removeEventListener('keydown', onGlobalSearchShortcut)
+  standaloneMql?.removeEventListener?.('change', updateStandaloneState)
+  window.removeEventListener('popstate', onPopState)
+  window.removeEventListener('hashchange', onPopState)
+  window.removeEventListener('scroll', onScroll)
 })
 </script>
 
 <style scoped>
-.rw-filter-groups {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
+.obs-main {
+  min-height: calc(100vh - var(--header-height) - 52px);
 }
 
-.filter-divider {
-  width: 1px;
-  height: 18px;
-  background: var(--color-border);
-}
-
-.rw-utility-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.chronicle-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.chronicle-text {
-  font-size: 0.76rem;
+.floating-elevator-btn {
+  position: fixed;
+  right: 16px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 95;
+  padding: 8px 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--color-gold-bright);
-  white-space: nowrap;
-}
-
-.chronicle-track {
-  width: 78px;
-  height: 5px;
-  border-radius: 1px;
-  background: var(--color-bg-recessed);
-  border: 1px solid var(--color-border);
-  overflow: hidden;
-}
-
-.chronicle-fill {
-  height: 100%;
-  background: var(--color-gold);
-  transition: width var(--transition-normal);
-}
-
-.pill-btn--reset {
-  border-color: var(--color-red-border);
-  color: var(--color-red-bright);
-}
-
-.pill-btn--reset:hover {
-  background: var(--color-red-bg);
-  border-color: var(--color-red-bright);
-}
-
-.active-rune-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-  padding: 9px 14px;
-  margin-bottom: var(--space-md);
-  border-radius: var(--radius-sm);
-  background: var(--color-rune-bg);
-  border: 1px solid var(--color-rune-border);
-  font-size: 0.86rem;
-}
-
-.banner-rune {
-  font-family: var(--font-display);
-  color: var(--color-rune-bright);
-  margin-left: 4px;
-}
-
-.banner-clear {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--color-gold-bright);
-}
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-2xl) 0;
-  color: var(--color-text-secondary);
-  border: 1px dashed var(--color-border);
+  color: var(--text-primary);
+  background: rgba(36, 36, 36, 0.92);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
-@media (max-width: 768px) {
-  .filter-divider {
-    display: none;
-  }
+.floating-elevator-btn:hover {
+  border-color: var(--border-active);
+  background: var(--bg-surface-hover);
+}
+
+.floating-elevator-btn--shifted {
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+.pwa-back-btn {
+  position: fixed;
+  right: 16px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 96;
+  min-height: 38px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: rgba(28, 28, 28, 0.92);
+  border: 1px solid var(--border-active);
+  border-radius: var(--radius-md);
 }
 </style>

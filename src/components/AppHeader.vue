@@ -1,373 +1,541 @@
 <template>
-  <header class="app-header">
-    <div class="container header-inner">
-      <a
-        href="#runes"
-        class="header-brand"
-        @click.prevent="$emit('select-tab', 'runes')"
+  <header class="obs-header">
+    <div class="container header-bar">
+      <!-- Mobile Left: Drawer Trigger (>= 44x44px touch target) -->
+      <button
+        type="button"
+        class="mobile-icon-btn"
+        :aria-expanded="drawerOpen"
+        :aria-controls="drawerId"
+        :aria-label="t('header.menuToggle')"
+        @click="drawerOpen = !drawerOpen"
       >
-        <img :src="logoUrl" alt="D2R Logo" class="header-logo" width="28" height="28" />
-        <span class="header-title">{{ t('brand.name') }}</span>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path v-if="!drawerOpen" d="M4 7h16M4 12h16M4 17h16" />
+          <path v-else d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+
+      <!-- Brand Wordmark (Clicks directly to Zero-Fluff Launchpad Hub) -->
+      <a
+        href="./"
+        class="brand-link"
+        @click.prevent="selectView('home')"
+      >
+        <img :src="logoUrl" alt="" class="brand-glyph" width="22" height="22" />
+        <span class="brand-text">{{ t('brand.name') }}</span>
       </a>
 
-      <nav class="header-nav" role="tablist" :aria-label="t('brand.name')">
+      <!-- Desktop Prominent Search (Q) Pill -->
+      <button
+        type="button"
+        class="desktop-search-pill"
+        @click="$emit('open-search')"
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M21 21l-4.35-4.35" />
+        </svg>
+        <span class="search-pill-text">{{ t('header.searchPill') }}</span>
+        <kbd class="search-pill-kbd">Q</kbd>
+      </button>
+
+      <!-- Desktop Direct Navigation Links -->
+      <nav class="desktop-nav" :aria-label="t('brand.name')">
         <button
-          v-for="item in navItems"
+          v-for="item in primaryLinks"
           :key="item.id"
           type="button"
-          role="tab"
-          :aria-selected="activeTab === item.id"
-          class="nav-tab"
-          :class="{ active: activeTab === item.id }"
-          @click="$emit('select-tab', item.id)"
+          class="desktop-nav-btn"
+          :class="{ active: activeView === item.id }"
+          @click="selectView(item.id)"
         >
-          <span>{{ t(item.labelKey) }}</span>
-          <span
-            v-if="counts[item.id] != null"
-            class="nav-count tabular-nums"
-            :class="{ 'nav-count--highlight': item.id === 'matcher' && counts[item.id] > 0 }"
-          >
-            {{ counts[item.id] }}
-          </span>
+          {{ t(item.labelKey) }}
         </button>
+
+        <!-- Compact Reference More Menu -->
+        <div ref="moreWrap" class="more-dropdown-wrap">
+          <button
+            type="button"
+            class="desktop-nav-btn"
+            :class="{ active: isSecondaryActive || moreOpen }"
+            :aria-expanded="moreOpen"
+            @click="moreOpen = !moreOpen"
+          >
+            <span>{{ t('header.references') }}</span>
+            <svg viewBox="0 0 20 20" width="13" height="13" fill="currentColor" aria-hidden="true">
+              <path d="M5.5 7.5L10 12l4.5-4.5" stroke="currentColor" stroke-width="1.8" fill="none" />
+            </svg>
+          </button>
+
+          <div v-if="moreOpen" class="more-menu">
+            <button
+              v-for="item in secondaryLinks"
+              :key="item.id"
+              type="button"
+              class="more-menu-item"
+              :class="{ active: activeView === item.id }"
+              @click="selectView(item.id)"
+            >
+              <span>{{ t(item.labelKey) }}</span>
+              <span class="more-menu-sub">{{ t(`${item.labelKey}.sub`) }}</span>
+            </button>
+          </div>
+        </div>
       </nav>
 
-      <div class="header-actions">
-        <a
-          href="https://github.com/sibyllae/Vue3Demo-Diablo"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="icon-btn"
-          aria-label="GitHub Repository"
-        >
-          <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">
-            <path
-              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"
-            />
-          </svg>
-        </a>
-
-        <button type="button" class="lang-toggle" @click="toggleLocale">
+      <!-- Right Controls: Lang Toggle + Mobile Search Trigger (>= 44x44px) -->
+      <div class="header-right">
+        <button type="button" class="lang-btn" @click="toggleLocale">
           {{ t('lang.toggle') }}
         </button>
 
         <button
           type="button"
-          class="mobile-menu-btn"
-          :class="{ active: mobileOpen }"
-          :aria-expanded="mobileOpen"
-          :aria-controls="mobileNavId"
-          :aria-label="t('nav.menuToggle')"
-          @click="mobileOpen = !mobileOpen"
+          class="mobile-icon-btn"
+          :aria-label="t('header.searchPill')"
+          @click="$emit('open-search')"
         >
-          <span></span>
-          <span></span>
-          <span></span>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M21 21l-4.35-4.35" />
+          </svg>
         </button>
       </div>
     </div>
 
-    <Transition name="slide-down">
-      <nav v-if="mobileOpen" :id="mobileNavId" class="mobile-nav">
-        <div class="container mobile-nav-inner">
+    <!-- Responsive Slide-Over Navigation Drawer (Mobile & Tablet) -->
+    <div v-if="drawerOpen" class="drawer-backdrop" @click="drawerOpen = false">
+      <nav
+        :id="drawerId"
+        class="drawer-panel"
+        :aria-label="t('brand.name')"
+        @click.stop
+      >
+        <div class="drawer-head">
+          <button type="button" class="drawer-hub-btn" @click="selectView('home')">
+            ⊞ {{ t('nav.home') }}
+          </button>
+          <button type="button" class="lang-btn" @click="toggleLocale">
+            {{ t('lang.toggle') }}
+          </button>
+        </div>
+
+        <div class="drawer-group">
+          <p class="drawer-heading drawer-heading--primary">{{ t('hub.bucketCatalogs') }}</p>
           <button
-            v-for="item in navItems"
+            v-for="item in catalogLinks"
             :key="item.id"
             type="button"
-            class="mobile-nav-link"
-            :class="{ active: activeTab === item.id }"
-            @click="onSelectMobile(item.id)"
+            class="drawer-item"
+            :class="{ active: activeView === item.id }"
+            @click="selectView(item.id)"
           >
             <span>{{ t(item.labelKey) }}</span>
-            <span v-if="counts[item.id] != null" class="nav-count tabular-nums">
-              {{ counts[item.id] }}
-            </span>
+          </button>
+        </div>
+
+        <div class="drawer-group">
+          <p class="drawer-heading drawer-heading--secondary">{{ t('hub.bucketTools') }}</p>
+          <button
+            v-for="item in toolLinks"
+            :key="item.id"
+            type="button"
+            class="drawer-item"
+            :class="{ active: activeView === item.id }"
+            @click="selectView(item.id)"
+          >
+            <span>{{ t(item.labelKey) }}</span>
           </button>
         </div>
       </nav>
-    </Transition>
+    </div>
   </header>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, useId } from 'vue'
+import { ref, computed, onMounted, onUnmounted, useId, useTemplateRef } from 'vue'
 import { useI18n } from '../composables/useI18n.js'
 import logoUrl from '../assets/logo.svg'
 
-const { activeTab = 'runes', counts = {} } = defineProps({
-  activeTab: { type: String, default: 'runes' },
-  counts: { type: Object, default: () => ({}) },
+const { activeView = 'home' } = defineProps({
+  activeView: { type: String, default: 'home' },
 })
 
-const emit = defineEmits(['select-tab'])
+const emit = defineEmits(['select-view', 'open-search'])
 
 const { t, toggleLocale } = useI18n()
-const mobileNavId = useId()
-const mobileOpen = ref(false)
+const drawerId = useId()
+const drawerOpen = ref(false)
+const moreOpen = ref(false)
+const moreWrap = useTemplateRef('moreWrap')
 
-const navItems = [
+const catalogLinks = [
   { id: 'runes', labelKey: 'nav.runes' },
   { id: 'runewords', labelKey: 'nav.runewords' },
-  { id: 'matcher', labelKey: 'nav.matcher' },
+  { id: 'bases', labelKey: 'nav.bases' },
+  { id: 'charms', labelKey: 'nav.charms' },
   { id: 'cube', labelKey: 'nav.cube' },
-  { id: 'guide', labelKey: 'nav.guide' },
 ]
 
-const onSelectMobile = (id) => {
-  mobileOpen.value = false
-  emit('select-tab', id)
+const toolLinks = [
+  { id: 'matcher', labelKey: 'nav.matcher' },
+  { id: 'translations', labelKey: 'nav.translations' },
+  { id: 'breakpoints', labelKey: 'nav.breakpoints' },
+  { id: 'mercs', labelKey: 'nav.mercs' },
+  { id: 'farming', labelKey: 'nav.farming' },
+]
+
+const primaryLinks = catalogLinks
+const secondaryLinks = toolLinks
+
+const isSecondaryActive = computed(() =>
+  secondaryLinks.some((item) => item.id === activeView),
+)
+
+const selectView = (id) => {
+  drawerOpen.value = false
+  moreOpen.value = false
+  emit('select-view', id)
+}
+
+const onDocClick = (e) => {
+  if (moreOpen.value && moreWrap.value && !moreWrap.value.contains(e.target)) {
+    moreOpen.value = false
+  }
 }
 
 const onKeydown = (e) => {
-  if (e.key === 'Escape' && mobileOpen.value) {
-    mobileOpen.value = false
+  if (e.key === 'Escape') {
+    drawerOpen.value = false
+    moreOpen.value = false
   }
 }
 
 onMounted(() => {
+  document.addEventListener('click', onDocClick)
   window.addEventListener('keydown', onKeydown)
 })
 
 onUnmounted(() => {
+  document.removeEventListener('click', onDocClick)
   window.removeEventListener('keydown', onKeydown)
 })
 </script>
 
 <style scoped>
-.app-header {
+.obs-header {
   position: sticky;
   top: 0;
-  z-index: 100;
-  background: #100d0b;
-  border-bottom: 1px solid var(--color-border);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.72);
-}
-
-.header-inner {
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: var(--space-md);
+  z-index: 120;
   height: var(--header-height);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.header-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--color-gold-bright);
-  min-width: 0;
-  flex-shrink: 0;
-}
-
-.header-logo {
-  width: 28px;
-  height: 28px;
-  border-radius: 2px;
-  border: 1px solid var(--color-border-hover);
-  background: var(--color-bg-recessed);
-  padding: 2px;
-  flex-shrink: 0;
-}
-
-.header-title {
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-
-.header-nav {
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
+.header-bar {
   height: 100%;
-}
-
-.nav-tab {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 14px;
-  font-size: 0.86rem;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  transition: color var(--transition-fast), background-color var(--transition-fast);
-  white-space: nowrap;
-}
-
-.nav-tab:hover {
-  color: var(--color-text-primary);
-  background: rgba(255, 232, 190, 0.03);
-}
-
-.nav-tab.active {
-  color: var(--color-gold-glow);
-  font-weight: 700;
-  background: rgba(184, 155, 98, 0.06);
-}
-
-.nav-tab.active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--color-gold);
-}
-
-.nav-count {
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  background: var(--color-bg-recessed);
-  border: 1px solid var(--color-border-subtle);
-  padding: 1px 5px;
-  border-radius: 2px;
-  line-height: 1.3;
-}
-
-.nav-tab.active .nav-count {
-  color: var(--color-gold-bright);
-  border-color: var(--color-border);
-}
-
-.nav-count--highlight {
-  color: var(--color-set);
-  border-color: var(--color-set-border);
-  background: var(--color-set-bg);
-}
-
-.header-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
 }
 
-.icon-btn {
+@media (max-width: 639px) {
+  .header-right .lang-btn {
+    display: none;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .header-bar {
+    grid-template-columns: 44px 1fr auto;
+  }
+}
+
+.brand-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  gap: 8px;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 15px;
+  min-width: 0;
+}
+
+.brand-link:hover {
+  color: var(--semantic-highlight);
+}
+
+.brand-glyph {
+  width: 22px;
+  height: 22px;
   border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  background: var(--color-bg-recessed);
-  border: 1px solid var(--color-border);
-  transition: color var(--transition-fast), border-color var(--transition-fast);
+  flex-shrink: 0;
 }
 
-.icon-btn:hover {
-  color: var(--color-gold-bright);
-  border-color: var(--color-border-hover);
+.brand-text {
+  white-space: nowrap;
 }
 
-.lang-toggle {
-  height: 30px;
-  padding: 0 10px;
-  border-radius: var(--radius-sm);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--color-gold-bright);
-  background: var(--color-bg-recessed);
-  border: 1px solid var(--color-border);
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
-}
-
-.lang-toggle:hover {
-  border-color: var(--color-gold);
-  background: #1c1712;
-}
-
-.mobile-menu-btn {
-  display: none;
-  flex-direction: column;
+.mobile-icon-btn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  gap: 4px;
-  width: 32px;
-  height: 30px;
-  padding: 6px;
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-recessed);
-  border: 1px solid var(--color-border);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  transition: background-color var(--transition-fast);
 }
 
-.mobile-menu-btn span {
-  display: block;
-  width: 100%;
-  height: 1.5px;
-  background: var(--color-gold);
-  transition: transform var(--transition-fast), opacity var(--transition-fast);
+.mobile-icon-btn:hover {
+  background: var(--bg-surface-hover);
 }
 
-.mobile-menu-btn.active span:nth-child(1) {
-  transform: translateY(5.5px) rotate(45deg);
+.desktop-search-pill,
+.desktop-nav {
+  display: none;
 }
 
-.mobile-menu-btn.active span:nth-child(2) {
-  opacity: 0;
-}
-
-.mobile-menu-btn.active span:nth-child(3) {
-  transform: translateY(-5.5px) rotate(-45deg);
-}
-
-.mobile-nav {
-  background: #120f0c;
-  border-top: 1px solid var(--color-border-subtle);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.mobile-nav-inner {
-  display: flex;
-  flex-direction: column;
-  padding-top: 8px;
-  padding-bottom: 10px;
-  gap: 2px;
-}
-
-.mobile-nav-link {
+.header-right {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px;
+  gap: 4px;
+}
+
+.lang-btn {
+  height: 30px;
+  padding: 0 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  font-size: 0.9rem;
-  font-weight: 500;
-  text-align: left;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
 }
 
-.mobile-nav-link.active {
-  color: var(--color-gold-glow);
-  font-weight: 700;
-  background: rgba(184, 155, 98, 0.1);
-  border-left: 2px solid var(--color-gold);
+.lang-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-active);
 }
 
-.slide-down-enter-active,
-.slide-down-leave-active {
-  transition: opacity 0.16s var(--ease-out), transform 0.16s var(--ease-out);
-}
+/* Desktop >= 1024px: Brand + Prominent Search (Q) Pill + Direct Links */
+@media (min-width: 1024px) {
+  .header-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
 
-.slide-down-enter-from,
-.slide-down-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
-}
-
-@media (max-width: 860px) {
-  .header-nav {
+  .mobile-icon-btn {
     display: none;
   }
 
-  .mobile-menu-btn {
-    display: flex;
+  .brand-link {
+    justify-content: flex-start;
+    flex-shrink: 0;
   }
+
+  .desktop-search-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 10px 0 12px;
+    min-width: 180px;
+    background: var(--bg-media-well);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    font-size: 13px;
+    transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+  }
+
+  .desktop-search-pill:hover {
+    border-color: var(--border-active);
+    color: var(--text-primary);
+    background: var(--bg-surface-elevated);
+  }
+
+  .search-pill-text {
+    flex: 1;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .search-pill-kbd {
+    padding: 1px 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--semantic-highlight);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+  }
+
+  .desktop-nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+  }
+
+  .desktop-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+    white-space: nowrap;
+  }
+
+  .desktop-nav-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-surface-hover);
+  }
+
+  .desktop-nav-btn.active {
+    color: var(--text-primary);
+    font-weight: 600;
+    background: var(--active-tile-bg);
+    border-color: var(--border-active);
+  }
+}
+
+.more-dropdown-wrap {
+  position: relative;
+}
+
+.more-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 248px;
+  padding: 6px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 150;
+}
+
+.more-menu-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-align: left;
+  transition: background-color var(--transition-fast);
+}
+
+.more-menu-item:hover {
+  background: var(--bg-surface-hover);
+}
+
+.more-menu-item.active {
+  background: var(--active-tile-bg);
+  color: var(--semantic-highlight);
+}
+
+.more-menu-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Slide-over Drawer */
+.drawer-backdrop {
+  position: fixed;
+  inset: var(--header-height) 0 0 0;
+  background: rgba(0, 0, 0, 0.65);
+  z-index: 140;
+}
+
+.drawer-panel {
+  width: min(300px, 86vw);
+  height: 100%;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-strong);
+  padding: 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawer-hub-btn {
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.drawer-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.drawer-heading {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-left: 3px solid var(--accent-section-primary);
+  padding-left: 8px;
+  margin-bottom: 4px;
+}
+
+.drawer-heading--secondary {
+  border-left-color: var(--accent-section-secondary);
+}
+
+.drawer-item {
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--text-secondary);
+  text-align: left;
+  display: flex;
+  align-items: center;
+}
+
+.drawer-item:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.drawer-item.active {
+  background: var(--active-tile-bg);
+  border: 1px solid var(--border-active);
+  color: var(--text-primary);
+  font-weight: 600;
 }
 </style>

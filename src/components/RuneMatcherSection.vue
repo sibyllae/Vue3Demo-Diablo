@@ -1,148 +1,156 @@
 <template>
-  <section class="section" id="matcher">
+  <section class="view-shell" id="matcher-top">
     <div class="container">
-      <div class="section-header">
-        <h2 class="section-title">{{ t('matcher.title') }}</h2>
-        <p class="section-subtitle">{{ t('matcher.subtitle') }}</p>
+      <div class="view-topbar">
+        <div>
+          <h1 class="obs-section-heading obs-section-heading--secondary">{{ t('matcher.title') }}</h1>
+          <p class="obs-section-desc">{{ t('matcher.desc') }}</p>
+        </div>
+        <button type="button" class="hub-back-btn" @click="$emit('go-home')">
+          ← {{ t('brand.hub') }}
+        </button>
       </div>
 
-      <div class="matcher-shell card">
-        <div class="matcher-controls">
-          <div class="matcher-summary tabular-nums">
-            <span class="summary-label">{{ t('matcher.selectedCount', { count: ownedRunes.size }) }}</span>
-          </div>
+      <div class="filter-panel matcher-panel">
+        <div class="matcher-head">
+          <span class="matcher-counter tabular-nums">
+            {{ t('matcher.selectedCount', { count: ownedRunes.size }) }}
+          </span>
 
-          <div class="pill-group">
-            <button type="button" class="pill-btn" @click="$emit('preset', 'clear')">
+          <div class="chip-row">
+            <button type="button" class="obs-chip obs-chip--reset" @click="$emit('preset', 'clear')">
               {{ t('common.clear') }}
             </button>
-            <button type="button" class="pill-btn" @click="$emit('preset', 'low')">
+            <button type="button" class="obs-chip" @click="$emit('preset', 'low')">
               {{ t('matcher.presetLow') }}
             </button>
-            <button type="button" class="pill-btn" @click="$emit('preset', 'low-mid')">
+            <button type="button" class="obs-chip" @click="$emit('preset', 'low-mid')">
               {{ t('matcher.presetMid') }}
             </button>
-            <button type="button" class="pill-btn" @click="$emit('preset', 'all')">
+            <button type="button" class="obs-chip" @click="$emit('preset', 'all')">
               {{ t('common.all') }}
             </button>
           </div>
         </div>
 
         <!-- 33 Rune Stash Grid -->
-        <div class="rune-picker-grid">
+        <div class="stash-grid">
           <button
             v-for="r in runes"
             :key="r.id"
             type="button"
-            class="picker-chip"
-            :class="[
-              `picker-chip--${r.tier}`,
-              { selected: ownedRunes.has(r.name) },
-            ]"
+            class="stash-tile"
+            :class="{ selected: ownedRunes.has(r.name), high: r.tier === 'high' }"
             :aria-pressed="ownedRunes.has(r.name)"
             @click="$emit('toggle-rune', r.name)"
           >
-            <span class="picker-id tabular-nums">{{ String(r.id).padStart(2, '0') }}</span>
-            <span class="picker-name">{{ isZH ? r.nameTW : r.name }}</span>
-            <span v-if="isZH" class="picker-en">{{ r.name }}</span>
+            <span class="stash-idx tabular-nums">#{{ String(r.id).padStart(2, '0') }}</span>
+            <span class="stash-name">{{ isZH ? r.nameTW : r.name }}</span>
+            <span v-if="isZH" class="stash-code">{{ r.name }}</span>
           </button>
         </div>
+      </div>
 
-        <!-- Results Sub-Tabs -->
-        <div class="sub-tabs matcher-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="resultTab === 'craftable'"
-            class="sub-tab"
-            :class="{ active: resultTab === 'craftable' }"
-            @click="resultTab = 'craftable'"
+      <!-- Result Mode Tabs -->
+      <div class="subcat-grid" role="tablist">
+        <button
+          type="button"
+          class="subcat-tile tabular-nums"
+          :class="{ active: resultTab === 'craftable' }"
+          @click="resultTab = 'craftable'"
+        >
+          ✓ {{ t('matcher.tabCraftable', { count: results.craftable.length }) }}
+        </button>
+        <button
+          type="button"
+          class="subcat-tile tabular-nums"
+          :class="{ active: resultTab === 'almost' }"
+          @click="resultTab = 'almost'"
+        >
+          ⚡ {{ t('matcher.tabAlmost', { count: results.almostReady.length }) }}
+        </button>
+      </div>
+
+      <div v-if="ownedRunes.size === 0" class="zero-state">
+        <p class="zero-state-desc">{{ t('matcher.emptyPick') }}</p>
+      </div>
+
+      <div v-else-if="resultTab === 'craftable'">
+        <div v-if="results.craftable.length > 0" class="match-cards">
+          <article
+            v-for="rw in results.craftable"
+            :key="rw.id"
+            class="match-card match-card--ready"
           >
-            {{ t('matcher.tabCraftable', { count: results.craftable.length }) }}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="resultTab === 'almost'"
-            class="sub-tab"
-            :class="{ active: resultTab === 'almost' }"
-            @click="resultTab = 'almost'"
+            <div class="match-top">
+              <button
+                type="button"
+                class="match-title-link"
+                @click="$emit('jump-runeword', rw.name)"
+              >
+                {{ isZH ? `${rw.nameTW} (${rw.name})` : `${rw.name} (${rw.nameTW})` }} →
+              </button>
+              <span class="match-meta tabular-nums">{{ rw.sockets }}S · Lv {{ rw.level }}</span>
+            </div>
+
+            <div class="token-strip">
+              <button
+                v-for="(rn, idx) in rw.runes"
+                :key="`${rw.id}-${rn}-${idx}`"
+                type="button"
+                class="rune-badge-btn"
+                @click="$emit('inspect-rune', rn)"
+              >
+                {{ rn }}
+              </button>
+            </div>
+
+            <p class="match-bases">{{ rw.itemTypes[langKey].join(' · ') }}</p>
+          </article>
+        </div>
+        <div v-else class="zero-state">
+          <p class="zero-state-desc">{{ t('common.zeroTitle') }}</p>
+        </div>
+      </div>
+
+      <div v-else>
+        <div v-if="results.almostReady.length > 0" class="match-cards">
+          <article
+            v-for="entry in results.almostReady"
+            :key="entry.runeword.id"
+            class="match-card match-card--almost"
           >
-            {{ t('matcher.tabAlmost', { count: results.almostReady.length }) }}
-          </button>
+            <div class="match-top">
+              <button
+                type="button"
+                class="match-title-link"
+                @click="$emit('jump-runeword', entry.runeword.name)"
+              >
+                {{ isZH ? `${entry.runeword.nameTW} (${entry.runeword.name})` : entry.runeword.name }} →
+              </button>
+              <span class="missing-pill">
+                {{ t('matcher.missingOne', { rune: entry.missingRune }) }}
+              </span>
+            </div>
+
+            <div class="token-strip">
+              <button
+                v-for="(rn, idx) in entry.runeword.runes"
+                :key="`${entry.runeword.id}-${rn}-${idx}`"
+                type="button"
+                class="rune-badge-btn"
+                :class="{ 'rune-badge-btn--missing': !ownedRunes.has(rn) }"
+                @click="$emit('inspect-rune', rn)"
+              >
+                {{ rn }}
+              </button>
+            </div>
+
+            <p class="match-bases">{{ entry.runeword.itemTypes[langKey].join(' · ') }}</p>
+          </article>
         </div>
-
-        <div v-if="ownedRunes.size === 0" class="matcher-empty">
-          {{ t('matcher.emptyPick') }}
-        </div>
-
-        <div v-else-if="resultTab === 'craftable'">
-          <div v-if="results.craftable.length > 0" class="matcher-grid">
-            <article
-              v-for="rw in results.craftable"
-              :key="rw.id"
-              class="match-item match-item--ready"
-            >
-              <div class="match-head">
-                <div>
-                  <h3 class="match-name">{{ isZH ? rw.nameTW : rw.name }}</h3>
-                  <span v-if="isZH" class="match-sub">{{ rw.name }}</span>
-                </div>
-                <span class="match-meta tabular-nums">{{ rw.sockets }}S · Lv {{ rw.level }}</span>
-              </div>
-
-              <div class="match-runes">
-                <button
-                  v-for="(rn, idx) in rw.runes"
-                  :key="`${rw.id}-${rn}-${idx}`"
-                  type="button"
-                  class="mini-rune owned"
-                  @click="$emit('inspect-rune', rn)"
-                >
-                  {{ rn }}
-                </button>
-              </div>
-
-              <p class="match-bases">{{ rw.itemTypes[langKey].join(' · ') }}</p>
-            </article>
-          </div>
-          <p v-else class="matcher-empty">{{ t('matcher.noneCraftable') }}</p>
-        </div>
-
-        <div v-else>
-          <div v-if="results.almostReady.length > 0" class="matcher-grid">
-            <article
-              v-for="entry in results.almostReady"
-              :key="entry.runeword.id"
-              class="match-item match-item--almost"
-            >
-              <div class="match-head">
-                <div>
-                  <h3 class="match-name">{{ isZH ? entry.runeword.nameTW : entry.runeword.name }}</h3>
-                  <span v-if="isZH" class="match-sub">{{ entry.runeword.name }}</span>
-                </div>
-                <span class="missing-badge">
-                  {{ t('matcher.missingOne', { rune: entry.missingRune }) }}
-                </span>
-              </div>
-
-              <div class="match-runes">
-                <button
-                  v-for="(rn, idx) in entry.runeword.runes"
-                  :key="`${entry.runeword.id}-${rn}-${idx}`"
-                  type="button"
-                  class="mini-rune"
-                  :class="ownedRunes.has(rn) ? 'owned' : 'missing'"
-                  @click="$emit('inspect-rune', rn)"
-                >
-                  {{ rn }}
-                </button>
-              </div>
-
-              <p class="match-bases">{{ entry.runeword.itemTypes[langKey].join(' · ') }}</p>
-            </article>
-          </div>
-          <p v-else class="matcher-empty">{{ t('matcher.noneAlmost') }}</p>
+        <div v-else class="zero-state">
+          <p class="zero-state-desc">{{ t('common.zeroTitle') }}</p>
         </div>
       </div>
     </div>
@@ -159,195 +167,160 @@ const { ownedRunes, results } = defineProps({
   results: { type: Object, required: true },
 })
 
-defineEmits(['toggle-rune', 'preset', 'inspect-rune'])
+defineEmits(['go-home', 'toggle-rune', 'preset', 'inspect-rune', 'jump-runeword'])
 
 const { t, isZH, langKey } = useI18n()
 const resultTab = ref('craftable')
 </script>
 
 <style scoped>
-.matcher-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+.matcher-panel {
+  gap: 12px;
 }
 
-.matcher-controls {
+.matcher-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
-.summary-label {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--color-rune-bright);
+.matcher-counter {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--semantic-craft);
 }
 
-.rune-picker-grid {
+.stash-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
 }
 
-.picker-chip {
+@media (min-width: 640px) {
+  .stash-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .stash-grid {
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+  }
+}
+
+.stash-tile {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   padding: 6px 8px;
-  border-radius: 2px;
-  background: var(--color-bg-recessed);
-  border: 1px solid var(--color-border-subtle);
-  font-size: 0.78rem;
+  background: var(--bg-media-well);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
   text-align: left;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
-.picker-chip:hover {
-  border-color: var(--color-border-hover);
-  background: #1a1510;
+.stash-tile:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--border-strong);
 }
 
-.picker-chip.selected {
-  background: var(--color-rune-bg);
-  border-color: var(--color-rune);
+.stash-tile.selected {
+  background: rgba(232, 146, 73, 0.16);
+  border-color: var(--semantic-craft);
 }
 
-.picker-chip--high {
-  border-color: rgba(142, 36, 41, 0.3);
+.stash-tile.high.selected {
+  background: rgba(255, 107, 107, 0.16);
+  border-color: var(--semantic-danger);
 }
 
-.picker-chip--high.selected {
-  background: var(--color-red-bg);
-  border-color: var(--color-red-bright);
+.stash-idx {
+  font-size: 10.5px;
+  color: var(--text-muted);
 }
 
-.picker-id {
-  font-size: 0.68rem;
-  color: var(--color-text-muted);
-}
-
-.picker-name {
+.stash-name {
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--color-text-secondary);
+  color: var(--text-primary);
 }
 
-.picker-chip.selected .picker-name {
-  color: var(--color-rune-bright);
+.stash-code {
+  font-size: 11px;
+  color: var(--text-secondary);
 }
 
-.picker-chip--high.selected .picker-name {
-  color: #f0a898;
-}
-
-.picker-en {
-  font-size: 0.68rem;
-  color: var(--color-text-muted);
-  margin-left: auto;
-}
-
-.matcher-tabs {
-  margin-bottom: 0;
-}
-
-.matcher-grid {
+.match-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 10px;
 }
 
-.match-item {
+.match-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 13px;
-  border-radius: 2px;
-  background: var(--color-bg-recessed);
-  border: 1px solid var(--color-border);
 }
 
-.match-item--ready {
-  border-left: 2px solid var(--color-set);
+.match-card--ready {
+  border-left: 3px solid var(--semantic-group);
 }
 
-.match-item--almost {
-  border-left: 2px solid var(--color-red);
+.match-card--almost {
+  border-left: 3px solid var(--semantic-warning);
 }
 
-.match-head {
+.match-top {
   display: flex;
-  justify-content: space-between;
   align-items: flex-start;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.match-name {
-  font-family: var(--font-display);
-  font-size: 0.96rem;
-  font-weight: 700;
-  color: var(--color-gold-bright);
+.match-title-link {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--semantic-highlight);
+  text-align: left;
 }
 
-.match-sub {
-  display: block;
-  font-size: 0.72rem;
-  color: var(--color-text-muted);
+.match-title-link:hover {
+  text-decoration: underline;
 }
 
 .match-meta {
-  font-size: 0.72rem;
-  color: var(--color-text-muted);
+  font-size: 11.5px;
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
-.missing-badge {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--color-red-bright);
-  background: var(--color-red-bg);
-  border: 1px solid var(--color-red-border);
-  padding: 1px 7px;
-  border-radius: 2px;
+.missing-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--semantic-danger);
+  background: rgba(255, 107, 107, 0.12);
+  border: 1px solid rgba(255, 107, 107, 0.4);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
   white-space: nowrap;
 }
 
-.match-runes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.mini-rune {
-  font-family: var(--font-display);
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 2px;
-}
-
-.mini-rune.owned {
-  color: var(--color-rune-bright);
-  background: var(--color-rune-bg);
-  border: 1px solid var(--color-rune-border);
-}
-
-.mini-rune.missing {
-  color: var(--color-red-bright);
-  background: var(--color-red-bg);
-  border: 1px dashed var(--color-red-border);
+.rune-badge-btn--missing {
+  color: var(--semantic-danger);
+  background: rgba(255, 107, 107, 0.1);
+  border: 1px dashed rgba(255, 107, 107, 0.5);
 }
 
 .match-bases {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-}
-
-.matcher-empty {
-  text-align: center;
-  padding: 24px 0;
-  color: var(--color-text-muted);
-  font-size: 0.88rem;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 </style>
