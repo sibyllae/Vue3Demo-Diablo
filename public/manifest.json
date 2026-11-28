@@ -1,12 +1,12 @@
 {
-  "name": "D2R INDEX — 暗黑破壞神 II：獄火重生速查庫",
-  "short_name": "D2R INDEX",
-  "description": "D2R INDEX 低眩光暗色速查資料庫：符文、符文之語、底材孔數、破免板、手工橘裝、新舊譯名對照、檔位表與傭兵打寶指南。",
+  "name": "暗黑 II：獄火聖典 — D2R 速查資料庫",
+  "short_name": "D2R 聖典",
+  "description": "暗黑破壞神 II：獄火重生赫拉迪姆速查庫：98 符文之語原版裝備視窗、33 符文倉庫計算、底材打洞、破免板、手工橘裝、新舊譯名與檔位表。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#121212",
-  "theme_color": "#121212",
+  "background_color": "#0b0908",
+  "theme_color": "#0b0908",
   "icons": [
     {
       "src": "./icon.svg",

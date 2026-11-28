@@ -8,10 +8,7 @@
   >
     <div class="modal-shell" @click.stop>
       <div class="modal-input-bar">
-        <svg class="modal-search-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M21 21l-4.35-4.35" />
-        </svg>
+        <D2Icon name="search" :size="17" class="modal-search-icon" />
 
         <input
           ref="searchInput"
@@ -50,7 +47,7 @@
               <span class="result-cat-badge" :class="`result-cat--${item.kind}`">
                 {{ item.kindLabel[langKey] }}
               </span>
-              <span class="result-title">
+              <span class="result-title" :class="`result-title--${item.kind}`">
                 {{ isZH ? `${item.titleZH} (${item.titleEN})` : `${item.titleEN} (${item.titleZH})` }}
               </span>
               <span v-if="item.legacyHint" class="result-alias">
@@ -68,7 +65,7 @@
 
       <footer class="modal-footer">
         <span>{{ t('search.hintKeys') }}</span>
-        <span class="tabular-nums">{{ matchedItems.length }} items</span>
+        <span class="tabular-nums">{{ matchedItems.length }} records</span>
       </footer>
     </div>
   </dialog>
@@ -86,6 +83,7 @@ import { translationEntries, aliasByEnglishName } from '../data/translations.js'
 import { mercenaries, farmingZones } from '../data/mercsAndFarming.js'
 import { makeSlug } from '../utils/formatters.js'
 import { useI18n } from '../composables/useI18n.js'
+import D2Icon from './D2Icon.vue'
 
 const open = defineModel('open', { type: Boolean, default: false })
 const emit = defineEmits(['navigate'])
@@ -99,11 +97,9 @@ const query = ref('')
 const activeIndex = ref(0)
 let previousFocus = null
 
-// Build unified multi-field search index across all reference databases
 const searchIndex = computed(() => {
   const entries = []
 
-  // 1. Runewords (98)
   for (const rw of runewords) {
     const tr = aliasByEnglishName.get(rw.name.toLowerCase())
     const slug = makeSlug('rw', rw.name)
@@ -116,15 +112,16 @@ const searchIndex = computed(() => {
       titleEN: rw.name,
       legacyHint: tr?.changed ? tr.legacyTW : (tr?.aliases?.[0] || ''),
       sub: {
-        zh: `${rw.sockets}洞 ${rw.itemTypes.zh.join('/')} · ${rw.runes.join('+')} · Lv${rw.level}`,
-        en: `${rw.sockets}S ${rw.itemTypes.en.join('/')} · ${rw.runes.join('+')} · Lv${rw.level}`,
+        zh: `${rw.sockets}洞 ${rw.itemTypes.zh.join('/')} · '${rw.runes.join('')}' · Lv${rw.level}`,
+        en: `${rw.sockets}S ${rw.itemTypes.en.join('/')} · '${rw.runes.join('')}' · Lv${rw.level}`,
       },
       view: 'runewords',
       slug,
-      preset: { rwQ: '', rwCat: 'all', rwSockets: 'all', rwPatch: 'all', rwRune: 'all', rwUncollected: false },
+      preset: { rwQ: '', rwCat: 'all', rwSockets: 'all', rwPatch: 'all', rwRune: 'all', rwUncollected: false, rwOnlyCraftable: false },
       haystack: [
         rw.name,
         rw.nameTW,
+        rw.runes.join(''),
         ...aliases,
         ...rw.runes,
         ...rw.itemTypes.zh,
@@ -138,7 +135,6 @@ const searchIndex = computed(() => {
     })
   }
 
-  // 2. Runes (33)
   for (const r of runes) {
     const tr = aliasByEnglishName.get(r.name.toLowerCase())
     const slug = makeSlug('rune', r.name)
@@ -162,12 +158,11 @@ const searchIndex = computed(() => {
     })
   }
 
-  // 3. Base Items
   for (const b of baseItems) {
     entries.push({
       uid: b.id,
       kind: 'base',
-      kindLabel: { zh: '底材孔數', en: 'Base Item' },
+      kindLabel: { zh: '底材打洞', en: 'Base Item' },
       titleZH: b.nameTW,
       titleEN: b.name,
       legacyHint: b.legacyTW !== b.nameTW ? b.legacyTW : '',
@@ -183,12 +178,11 @@ const searchIndex = computed(() => {
     })
   }
 
-  // 4. Sunder Charms, Unique Charms & Colossal Jewels
   for (const c of sunderAndEndgameItems) {
     entries.push({
       uid: c.id,
       kind: 'charm',
-      kindLabel: { zh: '護符/珠寶', en: 'Charm/Jewel' },
+      kindLabel: { zh: '破免/護符', en: 'Charm/Jewel' },
       titleZH: c.nameTW,
       titleEN: c.name,
       legacyHint: c.legacyTW,
@@ -204,7 +198,6 @@ const searchIndex = computed(() => {
     })
   }
 
-  // 5. Crafted Items & Cube Recipes
   for (const cr of craftedRecipes) {
     entries.push({
       uid: cr.id,
@@ -229,7 +222,7 @@ const searchIndex = computed(() => {
     entries.push({
       uid: `cube-${cb.id}`,
       kind: 'cube',
-      kindLabel: { zh: '方塊配方', en: 'Cube' },
+      kindLabel: { zh: '方塊秘方', en: 'Cube' },
       titleZH: cb.title.zh,
       titleEN: cb.title.en,
       legacyHint: '',
@@ -245,13 +238,12 @@ const searchIndex = computed(() => {
     })
   }
 
-  // 6. Uniques / Sets / Terms from Translation Table (those without dedicated catalog cards)
   for (const tr of translationEntries) {
     if (tr.category === 'unique' || tr.category === 'set' || tr.category === 'term') {
       entries.push({
         uid: tr.id,
         kind: 'trans',
-        kindLabel: { zh: '譯名對照', en: 'Terminology' },
+        kindLabel: { zh: '譯名對照', en: 'Lexicon' },
         titleZH: tr.d2rTW,
         titleEN: tr.en,
         legacyHint: tr.legacyTW,
@@ -265,12 +257,11 @@ const searchIndex = computed(() => {
     }
   }
 
-  // 7. Mercenaries & Farming Zones
   for (const m of mercenaries) {
     entries.push({
       uid: m.id,
       kind: 'guide',
-      kindLabel: { zh: '傭兵指南', en: 'Mercenary' },
+      kindLabel: { zh: '傭兵配裝', en: 'Mercenary' },
       titleZH: m.name.zh,
       titleEN: m.name.en,
       legacyHint: '米山 / 羅格 / 狂亂蠻',
@@ -287,7 +278,7 @@ const searchIndex = computed(() => {
     entries.push({
       uid: z.id,
       kind: 'guide',
-      kindLabel: { zh: '85打寶區', en: 'Alvl 85' },
+      kindLabel: { zh: '85刷寶區', en: 'Alvl 85' },
       titleZH: z.nameTW,
       titleEN: z.nameEN,
       legacyHint: z.legacyTW,
@@ -306,7 +297,6 @@ const searchIndex = computed(() => {
 const matchedItems = computed(() => {
   const raw = query.value.trim().toLowerCase()
   if (!raw) {
-    // Show curated high-frequency quick picks when modal first opens
     return searchIndex.value.slice(0, 14)
   }
 
@@ -396,7 +386,6 @@ watch(open, async (isOpen) => {
   }
 })
 
-// Mandatory Global Key Listener (`Q`, `/`, `Ctrl/Cmd+K`) with Strict Input Focus Guard
 function onGlobalKeydown(e) {
   const active = document.activeElement
   const tag = active?.tagName
@@ -406,7 +395,6 @@ function onGlobalKeydown(e) {
     tag === 'SELECT' ||
     active?.isContentEditable === true
 
-  // Ctrl/Cmd + K works everywhere
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
     e.preventDefault()
     open.value = !open.value
@@ -415,7 +403,6 @@ function onGlobalKeydown(e) {
 
   if (open.value || isInputFocused) return
 
-  // Single-key `Q` or `/` with zero modifiers
   if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key.toLowerCase() === 'q' || e.key === '/')) {
     e.preventDefault()
     open.value = true
@@ -434,16 +421,19 @@ onUnmounted(() => {
 <style scoped>
 .q-search-modal {
   margin: 6vh auto auto;
-  width: min(680px, calc(100vw - 24px));
+  width: min(690px, calc(100vw - 24px));
   padding: 0;
-  background: var(--bg-surface-elevated);
+  background: #0d0a08;
   color: var(--text-primary);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-md);
+  box-shadow:
+    inset 0 0 0 1px rgba(199, 179, 119, 0.14),
+    0 20px 56px rgba(0, 0, 0, 0.92);
 }
 
 .q-search-modal::backdrop {
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(0, 0, 0, 0.8);
 }
 
 .modal-shell {
@@ -456,13 +446,13 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--border-strong);
+  background: linear-gradient(180deg, #1b1510 0%, #100d0a 100%);
 }
 
 .modal-search-icon {
-  color: var(--semantic-attribute);
+  color: var(--d2-unique);
   flex-shrink: 0;
 }
 
@@ -481,13 +471,14 @@ onUnmounted(() => {
 }
 
 .modal-esc-btn {
-  padding: 3px 7px;
-  font-family: var(--font-mono);
+  padding: 3px 8px;
+  font-family: var(--font-display);
   font-size: 11px;
-  color: var(--text-secondary);
-  background: var(--bg-surface-elevated);
+  font-weight: 700;
+  color: var(--d2-unique);
+  background: #17120d;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: 2px;
 }
 
 .modal-results {
@@ -503,16 +494,16 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: flex-start;
   gap: 3px;
-  padding: 8px 10px;
-  border-radius: var(--radius-md);
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
   text-align: left;
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .result-row.active {
-  background: var(--active-tile-bg);
-  border-color: var(--border-active);
+  background: linear-gradient(90deg, rgba(158, 36, 24, 0.22) 0%, rgba(199, 179, 119, 0.08) 100%);
+  border-color: var(--border-gold);
 }
 
 .result-main {
@@ -523,41 +514,46 @@ onUnmounted(() => {
 }
 
 .result-cat-badge {
+  font-family: var(--font-serif);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-media-well);
+  border-radius: 2px;
+  background: #080706;
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
 }
 
-.result-cat--rw {
-  color: var(--semantic-highlight);
+.result-cat--rw,
+.result-title--rw {
+  color: var(--d2-unique);
 }
 
 .result-cat--rune,
-.result-cat--cube {
-  color: var(--semantic-craft);
+.result-cat--cube,
+.result-title--rune,
+.result-title--cube {
+  color: var(--d2-craft);
 }
 
 .result-cat--base {
-  color: var(--semantic-attribute);
+  color: var(--d2-socket);
 }
 
 .result-cat--charm {
-  color: var(--semantic-warning);
+  color: var(--d2-rare);
 }
 
 .result-title {
+  font-family: var(--font-serif);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
 .result-alias {
   font-size: 11.5px;
-  color: var(--semantic-warning);
+  color: var(--d2-rare);
 }
 
 .result-sub {
@@ -567,7 +563,7 @@ onUnmounted(() => {
 }
 
 .modal-empty {
-  padding: 28px 16px;
+  padding: 32px 16px;
   text-align: center;
   font-size: 13px;
   color: var(--text-secondary);
@@ -577,9 +573,9 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px;
+  padding: 8px 15px;
   border-top: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  background: #090806;
   font-size: 11.5px;
   color: var(--text-muted);
 }

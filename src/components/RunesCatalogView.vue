@@ -6,12 +6,30 @@
           <h1 class="obs-section-heading">{{ t('runes.title') }}</h1>
           <p class="obs-section-desc">{{ t('runes.desc') }}</p>
         </div>
-        <button type="button" class="hub-back-btn" @click="$emit('go-home')">
-          ← {{ t('brand.hub') }}
-        </button>
+
+        <div class="view-mode-switch" role="group" aria-label="View mode">
+          <button
+            type="button"
+            class="view-mode-btn"
+            :class="{ active: viewMode === 'grid' }"
+            @click="viewMode = 'grid'"
+          >
+            <D2Icon name="grid" :size="14" />
+            <span>{{ t('common.viewGrid') }}</span>
+          </button>
+          <button
+            type="button"
+            class="view-mode-btn"
+            :class="{ active: viewMode === 'table' }"
+            @click="viewMode = 'table'"
+          >
+            <D2Icon name="table" :size="14" />
+            <span>{{ t('common.viewTable') }}</span>
+          </button>
+        </div>
       </div>
 
-      <!-- Visual Sub-Category Switcher (SKILL Section 4.C) -->
+      <!-- Tier Switcher -->
       <div class="subcat-grid" role="tablist">
         <button
           v-for="tier in tierTiles"
@@ -21,19 +39,16 @@
           :class="{ active: filters.runeTier === tier.value }"
           @click="filters.runeTier = tier.value"
         >
-          <span class="subcat-icon" aria-hidden="true">◈</span>
+          <RuneStoneIcon :rune-id="tier.sampleRune" :size="18" />
           <span>{{ t(tier.labelKey) }}</span>
         </button>
       </div>
 
-      <!-- Multi-Facet Combinatorial Filter Bar -->
+      <!-- Filter Bar -->
       <div class="filter-panel">
         <div class="filter-search-row">
           <div class="filter-input-wrap">
-            <svg class="filter-input-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M21 21l-4.35-4.35" />
-            </svg>
+            <D2Icon name="search" :size="15" class="filter-input-icon" />
             <input
               v-model="filters.runeQ"
               type="search"
@@ -78,7 +93,7 @@
         </div>
       </div>
 
-      <!-- Inline Quick-Jump Tag Cloud (SKILL Section 4.E.4) -->
+      <!-- Quick-Jump Scroll Cloud -->
       <div v-if="filteredRunes.length > 0" class="jump-cloud">
         <span class="jump-cloud-label">{{ t('common.jumpIndex') }}</span>
         <button
@@ -86,39 +101,45 @@
           :key="`jump-${r.id}`"
           type="button"
           class="jump-tag tabular-nums"
+          @mouseenter="showRuneTooltip($event, r)"
+          @mousemove="moveTooltip($event)"
+          @mouseleave="hideTooltip"
           @click="$emit('jump-slug', runeSlug(r))"
         >
           #{{ String(r.id).padStart(2, '0') }} {{ isZH ? r.nameTW : r.name }}
         </button>
       </div>
 
-      <!-- 3-Zone Horizontal Data Cards -->
-      <div v-if="filteredRunes.length > 0" class="card-stack">
+      <!-- MODE A: RUNE STONE TABLET PLATES (3-Col Responsive Grid) -->
+      <div v-if="filteredRunes.length > 0 && viewMode === 'grid'" class="d2-plate-grid">
         <article
           v-for="r in filteredRunes"
           :id="runeSlug(r)"
           :key="r.id"
-          class="entity-card"
+          class="d2-item-plate"
           :class="{
-            'entity-card--pulsing': pulsedSlug === runeSlug(r),
-            'entity-card--collected': collectedRuneIds.has(r.id),
+            'd2-item-plate--pulsing': pulsedSlug === runeSlug(r),
+            'd2-item-plate--collected': collectedRuneIds.has(r.id),
+            'd2-item-plate--craftable': ownedRunes.has(r.name),
           }"
         >
-          <!-- 1. Header Strip -->
-          <div class="entity-header">
-            <div class="entity-title-group">
-              <h2 class="entity-title entity-title--craft tabular-nums">
-                #{{ String(r.id).padStart(2, '0') }}
-                {{ isZH ? r.nameTW : r.name }}
-                <span class="entity-canonical">({{ isZH ? r.name : r.nameTW }})</span>
-              </h2>
+          <!-- Top Utility Bar -->
+          <div class="d2-plate-toolbar">
+            <div class="d2-plate-badges">
+              <span class="rune-idx-seal tabular-nums">#{{ String(r.id).padStart(2, '0') }}</span>
               <span v-if="r.tier === 'high'" class="scope-badge">High Rune</span>
-              <span v-if="legacyName(r)" class="legacy-badge">
-                {{ t('common.legacy') }}：{{ legacyName(r) }}
-              </span>
+              <span v-if="legacyName(r)" class="legacy-badge">{{ t('common.legacy') }}：{{ legacyName(r) }}</span>
             </div>
 
             <div class="entity-actions">
+              <button
+                type="button"
+                class="stash-toggle-btn"
+                :class="{ active: ownedRunes.has(r.name) }"
+                @click="$emit('toggle-owned-rune', r.name)"
+              >
+                {{ ownedRunes.has(r.name) ? t('stash.owned') : t('stash.markOwned') }}
+              </button>
               <button
                 type="button"
                 class="collect-toggle-btn"
@@ -131,78 +152,75 @@
             </div>
           </div>
 
-          <!-- 2. 3-Zone Card Body -->
-          <div class="entity-body">
-            <!-- Zone 1: Visual Well -->
+          <!-- Centered Carved Rune Stone Header -->
+          <div class="d2-plate-head">
             <button
               type="button"
-              class="entity-well rune-well"
-              :class="`rune-well--${r.tier}`"
+              class="rune-pedestal-btn"
               @click="$emit('inspect-rune', r)"
             >
-              <svg viewBox="0 0 36 36" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                <polygon points="18 3 31 10 28 31 8 31 5 10" fill="rgba(232, 146, 73, 0.08)" />
-                <path d="M13 13l10 10M23 13l-10 7M18 9v16" />
-              </svg>
-              <span class="well-code tabular-nums">#{{ String(r.id).padStart(2, '0') }}</span>
+              <RuneStoneIcon :rune-id="r.id" :tier="r.tier" :owned="ownedRunes.has(r.name)" :size="48" />
             </button>
 
-            <!-- Zone 2: Baseline Specs -->
-            <div class="entity-specs">
-              <div class="spec-kv">
-                <span class="spec-key">{{ t('common.level') }}</span>
-                <span class="spec-val">Lv {{ r.level }}</span>
-              </div>
-              <div class="spec-kv">
-                <span class="spec-key">Code</span>
-                <span class="spec-val">{{ r.nameTW }} · {{ r.name }} · #{{ String(r.id).padStart(2, '0') }}</span>
-              </div>
-              <div class="spec-kv">
-                <span class="spec-key">{{ t('runes.upgrade') }}</span>
-                <span v-if="r.cubeUpgrade" class="spec-val">
-                  {{ r.cubeUpgrade.count }}× {{ r.name }}
-                  <template v-if="r.cubeUpgrade.gem">
-                    + {{ isZH ? r.cubeUpgrade.gemTW : r.cubeUpgrade.gem }}
-                  </template>
-                  →
-                  <button
-                    type="button"
-                    class="crosslink-chip"
-                    @click="$emit('jump-slug', makeSlug('rune', r.cubeUpgrade.nextRune))"
-                  >
-                    {{ r.cubeUpgrade.nextRune }}
-                  </button>
-                </span>
-                <span v-else class="spec-val stat-range">{{ t('runes.maxTier') }}</span>
-              </div>
-            </div>
-
-            <!-- Zone 3: Structured Modifiers -->
-            <div class="entity-mods">
-              <span class="mod-group-label">{{ t('runes.slot.weapon') }}:</span>
-              <StatLine :text="r.weapon[langKey]" />
-
-              <template v-if="r.armor[langKey] === r.shield[langKey]">
-                <span class="mod-group-label">{{ t('runes.slot.armor') }} / {{ t('runes.slot.shield') }}:</span>
-                <StatLine :text="r.armor[langKey]" />
-              </template>
-              <template v-else>
-                <span class="mod-group-label">{{ t('runes.slot.armor') }}:</span>
-                <StatLine :text="r.armor[langKey]" />
-                <span class="mod-group-label">{{ t('runes.slot.shield') }}:</span>
-                <StatLine :text="r.shield[langKey]" />
-              </template>
+            <h2 class="d2-item-name d2-item-name--craft">
+              {{ isZH ? `${r.nameTW}號符文` : `${r.name} Rune` }}
+            </h2>
+            <span class="d2-item-en">{{ isZH ? `${r.name} Rune` : r.nameTW }}</span>
+            <div class="d2-req-line tabular-nums">
+              {{ t('common.level') }}: {{ r.level || '—' }}
             </div>
           </div>
 
-          <!-- 3. Card Footer Bar -->
-          <div class="entity-footer">
-            <div class="footer-meta">
-              <span>ID: r{{ String(r.id).padStart(2, '0') }}</span>
-              <span>·</span>
-              <span>Tier: {{ r.tier.toUpperCase() }}</span>
+          <!-- 3-Slot Socket Modifiers -->
+          <div class="d2-plate-mods d2-plate-mods--left rune-slot-mods">
+            <div class="rune-slot-block">
+              <span class="mod-group-label">{{ t('runes.slot.weapon') }}</span>
+              <StatLine :text="r.weapon[langKey]" />
             </div>
 
+            <template v-if="r.armor[langKey] === r.shield[langKey]">
+              <div class="rune-slot-block">
+                <span class="mod-group-label">{{ t('runes.slot.armor') }} / {{ t('runes.slot.shield') }}</span>
+                <StatLine :text="r.armor[langKey]" />
+              </div>
+            </template>
+            <template v-else>
+              <div class="rune-slot-block">
+                <span class="mod-group-label">{{ t('runes.slot.armor') }}</span>
+                <StatLine :text="r.armor[langKey]" />
+              </div>
+              <div class="rune-slot-block">
+                <span class="mod-group-label">{{ t('runes.slot.shield') }}</span>
+                <StatLine :text="r.shield[langKey]" />
+              </div>
+            </template>
+
+            <div class="rune-upgrade-bar tabular-nums">
+              <span class="upgrade-key">{{ t('runes.upgrade') }}:</span>
+              <span v-if="r.cubeUpgrade" class="upgrade-val">
+                {{ r.cubeUpgrade.count }}× {{ r.name }}
+                <template v-if="r.cubeUpgrade.gem">
+                  + {{ isZH ? r.cubeUpgrade.gemTW : r.cubeUpgrade.gem }}
+                </template>
+                →
+                <button
+                  type="button"
+                  class="crosslink-chip"
+                  @mouseenter="showRuneTooltip($event, r.cubeUpgrade.nextRune)"
+                  @mousemove="moveTooltip($event)"
+                  @mouseleave="hideTooltip"
+                  @click="$emit('jump-slug', makeSlug('rune', r.cubeUpgrade.nextRune))"
+                >
+                  {{ r.cubeUpgrade.nextRune }}
+                </button>
+              </span>
+              <span v-else class="stat-range">{{ t('runes.maxTier') }}</span>
+            </div>
+          </div>
+
+          <!-- Footer Bridge -->
+          <div class="d2-plate-foot">
+            <span class="tabular-nums">Tier: {{ r.tier.toUpperCase() }}</span>
             <button
               v-if="runewordCountMap[r.name] > 0"
               type="button"
@@ -215,7 +233,64 @@
         </article>
       </div>
 
-      <!-- Zero-Result Recovery Card -->
+      <!-- MODE B: COMPACT 33-RUNE REFERENCE TABLE -->
+      <div v-else-if="filteredRunes.length > 0 && viewMode === 'table'" class="obs-table-wrap">
+        <table class="obs-table tabular-nums">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{{ t('nav.runes') }}</th>
+              <th>Lv</th>
+              <th>{{ t('runes.slot.weapon') }}</th>
+              <th>{{ t('runes.slot.armor') }}</th>
+              <th>{{ t('runes.slot.shield') }}</th>
+              <th>{{ t('runes.upgrade') }}</th>
+              <th>{{ t('header.stashBadge') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="r in filteredRunes"
+              :id="runeSlug(r)"
+              :key="r.id"
+              :class="{ 'obs-row--diff': ownedRunes.has(r.name) }"
+            >
+              <td class="rune-tbl-num">#{{ String(r.id).padStart(2, '0') }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="rune-tbl-name"
+                  @click="$emit('inspect-rune', r)"
+                >
+                  <RuneStoneIcon :rune-id="r.id" :tier="r.tier" :owned="ownedRunes.has(r.name)" :size="24" />
+                  <span>{{ isZH ? `${r.nameTW} (${r.name})` : `${r.name} (${r.nameTW})` }}</span>
+                </button>
+              </td>
+              <td>{{ r.level || '—' }}</td>
+              <td class="rune-tbl-mod">{{ r.weapon[langKey] }}</td>
+              <td class="rune-tbl-mod">{{ r.armor[langKey] }}</td>
+              <td class="rune-tbl-mod">{{ r.shield[langKey] }}</td>
+              <td>
+                <template v-if="r.cubeUpgrade">
+                  {{ r.cubeUpgrade.count }}× → <strong>{{ r.cubeUpgrade.nextRune }}</strong>
+                </template>
+                <span v-else>Max</span>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="stash-toggle-btn"
+                  :class="{ active: ownedRunes.has(r.name) }"
+                  @click="$emit('toggle-owned-rune', r.name)"
+                >
+                  {{ ownedRunes.has(r.name) ? '✓' : '+' }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <div v-else class="zero-state">
         <p class="zero-state-title">{{ t('common.zeroTitle') }}</p>
         <p class="zero-state-desc">{{ t('common.zeroDesc') }}</p>
@@ -228,30 +303,47 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import { runes } from '../data/runes.js'
 import { runewords } from '../data/runewords.js'
 import { aliasByEnglishName } from '../data/translations.js'
 import { makeSlug } from '../utils/formatters.js'
 import { useI18n } from '../composables/useI18n.js'
+import { useGameTooltip } from '../composables/useGameTooltip.js'
 import StatLine from './StatLine.vue'
 import CopyAnchorButton from './CopyAnchorButton.vue'
+import RuneStoneIcon from './RuneStoneIcon.vue'
+import D2Icon from './D2Icon.vue'
 
-const { filters, collectedRuneIds, pulsedSlug = '' } = defineProps({
+const {
+  filters,
+  collectedRuneIds,
+  ownedRunes,
+  pulsedSlug = '',
+} = defineProps({
   filters: { type: Object, required: true },
   collectedRuneIds: { type: Object, required: true },
+  ownedRunes: { type: Object, required: true },
   pulsedSlug: { type: String, default: '' },
 })
 
-defineEmits(['go-home', 'jump-slug', 'toggle-collected', 'inspect-rune', 'filter-runewords-by-rune'])
+defineEmits([
+  'jump-slug',
+  'toggle-collected',
+  'toggle-owned-rune',
+  'inspect-rune',
+  'filter-runewords-by-rune',
+])
 
 const { t, isZH, langKey } = useI18n()
+const { showRuneTooltip, moveTooltip, hideTooltip } = useGameTooltip()
+const viewMode = ref('grid')
 
 const tierTiles = [
-  { value: 'all', labelKey: 'runes.tier.all' },
-  { value: 'low', labelKey: 'runes.tier.low' },
-  { value: 'mid', labelKey: 'runes.tier.mid' },
-  { value: 'high', labelKey: 'runes.tier.high' },
+  { value: 'all', labelKey: 'runes.tier.all', sampleRune: 30 },
+  { value: 'low', labelKey: 'runes.tier.low', sampleRune: 7 },
+  { value: 'mid', labelKey: 'runes.tier.mid', sampleRune: 22 },
+  { value: 'high', labelKey: 'runes.tier.high', sampleRune: 31 },
 ]
 
 function runeSlug(r) {
@@ -311,22 +403,100 @@ function resetFilters() {
 </script>
 
 <style scoped>
-.rune-well {
-  color: var(--semantic-craft);
-  cursor: pointer;
+.rune-idx-seal {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--d2-craft);
 }
 
-.rune-well:hover {
-  border-color: var(--semantic-craft);
-}
-
-.rune-well--high {
-  color: var(--semantic-danger);
-}
-
-.well-code {
+.stash-toggle-btn {
+  padding: 3px 8px;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
+  background: #120f0b;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.stash-toggle-btn:hover {
+  border-color: var(--d2-craft);
+  color: var(--d2-craft);
+}
+
+.stash-toggle-btn.active {
+  color: var(--d2-set);
+  border-color: rgba(40, 217, 62, 0.55);
+  background: rgba(40, 217, 62, 0.12);
+}
+
+.rune-pedestal-btn {
+  padding: 4px;
+  border-radius: 4px;
+  transition: transform var(--transition-fast);
+}
+
+.rune-pedestal-btn:hover {
+  transform: translateY(-2px);
+}
+
+.rune-slot-mods {
+  gap: 8px;
+}
+
+.rune-slot-block {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rune-upgrade-bar {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid rgba(67, 53, 35, 0.45);
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.upgrade-key {
+  color: var(--text-secondary);
+}
+
+.upgrade-val {
+  color: var(--text-primary);
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.rune-tbl-num {
+  color: var(--text-muted);
+}
+
+.rune-tbl-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--d2-craft);
+  white-space: nowrap;
+}
+
+.rune-tbl-name:hover {
+  text-decoration: underline;
+}
+
+.rune-tbl-mod {
+  color: var(--d2-magic);
+  font-size: 12.5px;
 }
 </style>

@@ -18,7 +18,6 @@ export const VALID_VIEWS = [
   'farming',
 ]
 
-// Backwards-compatible legacy hash mapping (e.g. `#guide` -> `breakpoints`)
 const LEGACY_HASH_VIEWS = {
   runes: 'runes',
   runewords: 'runewords',
@@ -62,6 +61,7 @@ export function useUrlState() {
     rwRune: 'all',
     rwMode: 'contains', // 'contains' | 'max'
     rwUncollected: false,
+    rwOnlyCraftable: false,
     // Bases
     baseQ: '',
     baseCat: 'all',
@@ -124,7 +124,6 @@ export function useUrlState() {
       activeView.value = 'home'
     }
 
-    // Hydrate active view filters from URL query parameters
     const v = activeView.value
     if (v === 'runes') {
       filters.runeQ = params.get('q') ?? ''
@@ -139,6 +138,7 @@ export function useUrlState() {
       filters.rwRune = params.get('rune') ?? 'all'
       filters.rwMode = params.get('mode') === 'max' ? 'max' : 'contains'
       filters.rwUncollected = params.get('uncollected') === '1'
+      filters.rwOnlyCraftable = params.get('craftable') === '1'
     } else if (v === 'bases') {
       filters.baseQ = params.get('q') ?? ''
       filters.baseCat = params.get('cat') ?? 'all'
@@ -186,6 +186,7 @@ export function useUrlState() {
       if (filters.rwRune !== 'all') p.set('rune', filters.rwRune)
       if (filters.rwMode === 'max') p.set('mode', 'max')
       if (filters.rwUncollected) p.set('uncollected', '1')
+      if (filters.rwOnlyCraftable) p.set('craftable', '1')
     } else if (view === 'bases') {
       if (filters.baseQ.trim()) p.set('q', filters.baseQ.trim())
       if (filters.baseCat !== 'all') p.set('cat', filters.baseCat)
@@ -247,7 +248,6 @@ export function useUrlState() {
     }
   }
 
-  // Replace URL silently when filter chips or search queries change inside a view
   watch(
     filters,
     () => {

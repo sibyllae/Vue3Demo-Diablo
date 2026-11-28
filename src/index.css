@@ -1,57 +1,86 @@
-/* ============================================================
-   Obsidian Lookup UI/UX Design System — D2R Companion Reference
-   Low-glare dark luminance ramp, 1px hairline borders, tabular numerals
-   ============================================================ */
+/* ==========================================================================
+   SANCTUARY CODEX — Diablo II: Resurrected Authentic Gothic & Tooltip System
+   Inspired by Blizzard D2R HD UI, Diablo2.io, D2Runewizard & Arreat Summit
+   Warm volcanic obsidian, forged bronze borders, authentic pal.pl2 colors
+   ========================================================================== */
 
 :root {
   color-scheme: dark;
 
-  /* 1. Surface Luminance Ramp (Low-Glare Dark — never pure #000000) */
-  --bg-canvas: #121212;            /* Primary viewport background */
-  --bg-surface: #1c1c1c;           /* Cards, filter bars, header shell */
-  --bg-surface-elevated: #242424;  /* Interactive tiles, dropdowns, modals */
-  --bg-surface-hover: #2c2c2c;     /* Hover state for clickable tiles & rows */
-  --bg-media-well: #0e0e0e;        /* Recessed container for thumbnails/icons */
+  /* 1. Sanctuary Obsidian & Stone Surfaces (Warm Volcanic Basalt — zero cold grey) */
+  --bg-abyss: #060504;
+  --bg-canvas: #0b0908;
+  --bg-surface: #120f0c;
+  --bg-surface-elevated: #1a1511;
+  --bg-surface-hover: #241d16;
+  --bg-media-well: #080706;
+  --bg-tooltip: rgba(8, 7, 6, 0.96);
+  --bg-tooltip-head: linear-gradient(180deg, rgba(38, 30, 20, 0.72) 0%, rgba(14, 11, 8, 0.92) 100%);
 
-  /* 2. Hairline Borders & Structural Accents */
-  --border-subtle: #2b2b2b;        /* Card dividers, table gridlines */
-  --border-strong: #3e3e3e;        /* Inputs, inactive chips, modal frames */
-  --border-active: #5c7cfa;        /* Selected filter chip or active category tile */
-  --focus-ring: rgba(92, 124, 250, 0.45);
+  /* 2. Forged Iron, Tarnished Bronze & Horadric Gold Framing */
+  --border-subtle: #282018;
+  --border-strong: #433523;
+  --border-gold: #8c7246;
+  --border-active: #c7b377;
+  --focus-ring: rgba(199, 179, 119, 0.32);
 
-  /* Section Left Accent Bars (3px solid left border on section headers) */
-  --accent-section-primary: #d94848;   /* Primary navigation / core catalog groups */
-  --accent-section-secondary: #26a69a; /* Sub-category headers / reference utilities */
+  /* Diablo Crimson & Hellforge Accents */
+  --crimson-deep: #5e130c;
+  --crimson-seal: #9e2418;
+  --crimson-bright: #d43f2f;
+  --ember-glow: rgba(186, 52, 30, 0.18);
+  --gold-glow: rgba(199, 179, 119, 0.14);
 
-  /* 3. Typography & Semantic Data Palette */
-  --text-primary: #e8e8e8;         /* Main readable text (never harsh #ffffff) */
-  --text-secondary: #a6a6a6;       /* Spec keys, secondary labels, timestamps */
-  --text-muted: #6e6e6e;           /* Technical metadata, IDs, footer hints */
+  /* 3. Authentic Diablo II pal.pl2 Item Rarity & Typography Palette */
+  --text-primary: #ded6c8;         /* Normal Bone White (ÿc0) */
+  --text-secondary: #a89d8b;       /* Aged Parchment */
+  --text-muted: #6f6558;           /* Carved Ash Stone */
 
-  --semantic-highlight: #c7b377;   /* Primary / featured entity titles (Unique / Runeword) */
-  --semantic-attribute: #748ffc;   /* Structured modifiers, attributes, deep links */
-  --semantic-group: #2ecc71;       /* Collection / grouped set indicators */
-  --semantic-warning: #f1c40f;     /* Scoped constraints, limited/conditional flags */
-  --semantic-range: #e6b85c;       /* Variable min-max numeric bounds inside text */
-  --semantic-danger: #ff6b6b;      /* Negative modifiers, penalties, sunder drawbacks */
-  --semantic-craft: #e89249;       /* Rune & Crafted orange accents */
-  --semantic-diff-bg: rgba(241, 196, 15, 0.14); /* Row highlight for delta tables */
-  --active-tile-bg: rgba(92, 124, 250, 0.14);
+  --d2-unique: #c7b377;            /* ÿc4 Unique / Runeword Gold */
+  --d2-unique-bright: #e5d6a7;     /* Hovered Unique Gold */
+  --d2-magic: #738cff;             /* ÿc3 In-Game Magic Property Blue */
+  --d2-rare: #f0dc5a;              /* ÿc9 Rare Yellow / Variable Roll Range */
+  --d2-set: #28d93e;               /* ÿc2 Set / Craftable Green */
+  --d2-craft: #f08e2c;             /* ÿc8 Rune & Crafted Orange */
+  --d2-socket: #918c84;            /* ÿc5 Socketed / Ethereal Grey */
+  --d2-danger: #e24c4c;            /* ÿc1 Sunder Penalty / Red Warning */
 
-  /* 4. Spacing, Radius & Motion */
-  --radius-sm: 4px;                /* Chips, badges, compact buttons */
-  --radius-md: 6px;                /* Data cards, icon tiles, inputs */
-  --radius-lg: 10px;               /* Modals, floating drawers */
-  --header-height: 52px;
-  --container-max: 1260px;
+  /* Backwards-compatible aliases mapped to D2R palette */
+  --semantic-highlight: var(--d2-unique);
+  --semantic-attribute: var(--d2-magic);
+  --semantic-group: var(--d2-set);
+  --semantic-warning: var(--d2-rare);
+  --semantic-range: var(--d2-rare);
+  --semantic-danger: var(--d2-danger);
+  --semantic-craft: var(--d2-craft);
+  --semantic-diff-bg: rgba(199, 179, 119, 0.09);
+  --active-tile-bg: linear-gradient(180deg, rgba(158, 36, 24, 0.24) 0%, rgba(199, 179, 119, 0.08) 100%);
+
+  /* 4. Chiseled Geometry & Typography */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --header-height: 94px;
+  --container-max: 1320px;
   --transition-fast: 120ms cubic-bezier(0.2, 0, 0, 1);
   --transition-normal: 180ms cubic-bezier(0.2, 0, 0, 1);
 
-  --font-sans: "Noto Sans TC", "PingFang TC", "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-display: "Cinzel", "Noto Serif TC", Georgia, serif;
+  --font-serif: "Noto Serif TC", "Cinzel", Georgia, serif;
+  --font-sans: "Noto Sans TC", "PingFang TC", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --bevel-inset: inset 0 1px 0 rgba(235, 208, 152, 0.07), inset 0 -1px 0 rgba(0, 0, 0, 0.65);
+  --plate-shadow: 0 8px 24px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(235, 208, 152, 0.06);
 }
 
-/* --- Reset & Base --- */
+@media (max-width: 1023px) {
+  :root {
+    --header-height: 88px;
+  }
+}
+
+/* --- Reset & Sanctuary Atmospheric Canvas --- */
 *,
 *::before,
 *::after {
@@ -62,7 +91,7 @@
 
 html {
   font-size: 16px;
-  scroll-padding-top: calc(var(--header-height) + 16px);
+  scroll-padding-top: calc(var(--header-height) + 18px);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -76,6 +105,11 @@ html {
 body {
   font-family: var(--font-sans);
   background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 90% 380px at 50% 0%, rgba(132, 32, 18, 0.15) 0%, rgba(199, 179, 119, 0.03) 45%, transparent 75%),
+    radial-gradient(circle at 15% 25%, rgba(66, 48, 28, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 85% 65%, rgba(92, 24, 14, 0.07) 0%, transparent 45%);
+  background-attachment: fixed;
   color: var(--text-primary);
   line-height: 1.55;
   min-height: 100vh;
@@ -84,13 +118,13 @@ body {
 }
 
 a {
-  color: var(--semantic-attribute);
+  color: var(--d2-unique);
   text-decoration: none;
   transition: color var(--transition-fast);
 }
 
 a:hover {
-  color: var(--text-primary);
+  color: var(--d2-unique-bright);
 }
 
 ul,
@@ -113,28 +147,37 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--border-active);
+  outline: 1px solid var(--d2-unique);
   outline-offset: 2px;
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
-/* --- Numeric & Typography Utilities --- */
+/* --- Typography & Stat Utilities --- */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
+.font-diablo {
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+}
+
+.font-tome {
+  font-family: var(--font-serif);
+}
+
 .stat-range {
-  color: var(--semantic-range);
+  color: var(--d2-rare);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-/* --- Layout Container & Section Shell --- */
+/* --- Container & View Shell --- */
 .container {
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 0 14px;
 }
 
 @media (min-width: 1024px) {
@@ -144,122 +187,140 @@ button {
 }
 
 .view-shell {
-  padding: 18px 0 40px;
+  padding: 20px 0 48px;
 }
 
+/* --- Horadric Section Banner / Topbar --- */
 .view-topbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 8px 16px;
-  margin-bottom: 14px;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  position: relative;
+}
+
+.view-topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 140px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--d2-unique), transparent);
 }
 
 .obs-section-heading {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--d2-unique);
   line-height: 1.3;
-  border-left: 3px solid var(--accent-section-primary);
-  padding-left: 10px;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.obs-section-heading--secondary {
-  border-left-color: var(--accent-section-secondary);
+.obs-section-heading::before {
+  content: "◆";
+  font-size: 11px;
+  color: var(--crimson-bright);
+  text-shadow: 0 0 8px rgba(212, 63, 47, 0.6);
 }
 
 .obs-section-desc {
+  margin-top: 3px;
   font-size: 13px;
   color: var(--text-secondary);
 }
 
-/* --- Breadcrumb / Back-to-Hub Pill --- */
-.hub-back-btn {
+/* View Switcher (Tooltip Grid vs Compact Table) */
+.view-mode-switch {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  background: var(--bg-media-well);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+}
+
+.view-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px 10px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-secondary);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  border-radius: 1px;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
-.hub-back-btn:hover {
+.view-mode-btn:hover {
   color: var(--text-primary);
-  background: var(--bg-surface-hover);
-  border-color: var(--border-strong);
 }
 
-/* --- Visual Sub-Category Switcher (SKILL Section 4.C) --- */
+.view-mode-btn.active {
+  color: var(--d2-unique-bright);
+  background: linear-gradient(180deg, #2a2117 0%, #1b150e 100%);
+  box-shadow: inset 0 0 0 1px var(--border-gold);
+}
+
+/* --- Horadric Category Tab Bar (Replaces Emoji Tiles) --- */
 .subcat-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 12px;
 }
 
-@media (min-width: 640px) {
-  .subcat-grid {
-    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
-  }
-}
-
 .subcat-tile {
-  display: flex;
+  flex: 1 1 auto;
+  min-width: 104px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 8px 10px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  background: linear-gradient(180deg, #181410 0%, #100d0a 100%);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-inset);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-secondary);
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
   text-align: center;
 }
 
 .subcat-tile:hover {
-  background: var(--bg-surface-hover);
-  border-color: var(--border-strong);
+  border-color: var(--border-gold);
   color: var(--text-primary);
+  background: linear-gradient(180deg, #221c15 0%, #15110d 100%);
 }
 
 .subcat-tile.active {
-  background: var(--active-tile-bg);
-  border-color: var(--border-active);
-  color: var(--text-primary);
-  font-weight: 600;
+  background: linear-gradient(180deg, #2b1d14 0%, #17110c 100%);
+  border-color: var(--d2-unique);
+  color: var(--d2-unique-bright);
+  box-shadow: inset 0 -2px 0 var(--crimson-seal), 0 0 12px rgba(199, 179, 119, 0.12);
 }
 
-.subcat-icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  color: var(--semantic-highlight);
-}
-
-.subcat-tile.active .subcat-icon {
-  color: var(--semantic-attribute);
-}
-
-/* --- Multi-Facet Filter Panel (SKILL Section 4.E) --- */
+/* --- Forged Bronze Multi-Facet Filter Panel --- */
 .filter-panel {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, #15120e 0%, #0f0d0a 100%);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
+  box-shadow: var(--bevel-inset);
   padding: 12px 14px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -281,20 +342,22 @@ button {
 
 .filter-input-icon {
   position: absolute;
-  left: 10px;
-  color: var(--text-muted);
+  left: 11px;
+  color: var(--d2-unique);
+  opacity: 0.75;
   pointer-events: none;
 }
 
 .filter-input {
   width: 100%;
   height: 36px;
-  padding: 0 32px 0 34px;
+  padding: 0 32px 0 35px;
   font-size: 13px;
   color: var(--text-primary);
-  background: var(--bg-media-well);
+  background: var(--bg-abyss);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7);
   outline: none;
   transition: border-color var(--transition-fast);
 }
@@ -304,14 +367,14 @@ button {
 }
 
 .filter-input:focus {
-  border-color: var(--border-active);
+  border-color: var(--d2-unique);
 }
 
 .filter-input-clear {
   position: absolute;
   right: 6px;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: var(--radius-sm);
   font-size: 12px;
   color: var(--text-secondary);
@@ -322,11 +385,12 @@ button {
 
 .filter-input-clear:hover {
   background: var(--bg-surface-hover);
-  color: var(--text-primary);
+  color: var(--d2-unique-bright);
 }
 
 .filter-status-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-left: auto;
@@ -343,15 +407,15 @@ button {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  padding-top: 8px;
+  padding-top: 9px;
   border-top: 1px solid var(--border-subtle);
 }
 
 .filter-group-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-muted);
-  min-width: 44px;
+  color: var(--d2-unique);
+  min-width: 52px;
 }
 
 .chip-row {
@@ -361,15 +425,16 @@ button {
   gap: 5px;
 }
 
+/* Chiseled Stone Filter Chips */
 .obs-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
+  gap: 5px;
+  padding: 4px 10px;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-secondary);
-  background: var(--bg-surface-elevated);
+  background: #14110d;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
@@ -378,46 +443,58 @@ button {
 
 .obs-chip:hover {
   background: var(--bg-surface-hover);
+  border-color: var(--border-gold);
   color: var(--text-primary);
 }
 
 .obs-chip.active {
-  background: var(--active-tile-bg);
-  border-color: var(--border-active);
-  color: var(--text-primary);
+  background: linear-gradient(180deg, #2d2115 0%, #1a130d 100%);
+  border-color: var(--d2-unique);
+  color: var(--d2-unique-bright);
   font-weight: 600;
 }
 
+.obs-chip--craftable {
+  border-color: rgba(40, 217, 62, 0.35);
+  color: #7ce88a;
+}
+
+.obs-chip--craftable.active {
+  background: rgba(40, 217, 62, 0.14);
+  border-color: var(--d2-set);
+  color: var(--d2-set);
+}
+
 .obs-chip--mode {
-  border-color: rgba(241, 196, 15, 0.45);
-  color: var(--semantic-warning);
+  border-color: rgba(240, 220, 90, 0.32);
+  color: var(--d2-rare);
 }
 
 .obs-chip--mode.active {
-  background: rgba(241, 196, 15, 0.14);
-  border-color: var(--semantic-warning);
-  color: var(--semantic-warning);
+  background: rgba(240, 220, 90, 0.12);
+  border-color: var(--d2-rare);
+  color: var(--d2-rare);
 }
 
 .obs-chip--reset {
-  border-color: rgba(255, 107, 107, 0.45);
-  color: var(--semantic-danger);
-  background: rgba(255, 107, 107, 0.08);
+  border-color: rgba(226, 76, 76, 0.42);
+  color: var(--d2-danger);
+  background: rgba(158, 36, 24, 0.14);
 }
 
 .obs-chip--reset:hover {
-  background: rgba(255, 107, 107, 0.16);
-  border-color: var(--semantic-danger);
-  color: var(--semantic-danger);
+  background: rgba(158, 36, 24, 0.28);
+  border-color: var(--d2-danger);
+  color: #ff8585;
 }
 
-/* --- Inline Quick-Jump Tag Cloud (SKILL Section 4.E.4) --- */
+/* --- Horadric Scroll Quick-Jump Cloud --- */
 .jump-cloud {
-  background: var(--bg-surface);
+  background: rgba(12, 10, 8, 0.85);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 9px 12px;
-  margin-bottom: 14px;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  margin-bottom: 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -425,9 +502,9 @@ button {
 }
 
 .jump-cloud-label {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--d2-unique);
   margin-right: 4px;
 }
 
@@ -435,71 +512,258 @@ button {
   padding: 2px 8px;
   font-size: 12px;
   color: var(--text-secondary);
-  background: var(--bg-media-well);
+  background: #120f0c;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .jump-tag:hover {
-  color: var(--semantic-highlight);
-  border-color: var(--border-active);
-  background: var(--bg-surface-elevated);
+  color: var(--d2-unique-bright);
+  border-color: var(--border-gold);
+  background: var(--bg-surface-hover);
 }
 
-/* --- 3-Zone Horizontal Data Card Stack (SKILL Section 4.D) --- */
+/* ==========================================================================
+   AUTHENTIC D2R IN-GAME ITEM TOOLTIP PLATES & CARDS
+   Used in Runewords, Charms, Bases, Crafted Items & Hover Overlays
+   ========================================================================== */
+.d2-plate-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 720px) {
+  .d2-plate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1140px) {
+  .d2-plate-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.d2-item-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-tooltip);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--plate-shadow);
+  scroll-margin-top: calc(var(--header-height) + 18px);
+  transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
+  overflow: hidden;
+}
+
+/* Subtle forged corner brackets */
+.d2-item-plate::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid rgba(199, 179, 119, 0.08);
+  pointer-events: none;
+}
+
+.d2-item-plate:hover {
+  border-color: var(--border-gold);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.78), 0 0 16px rgba(199, 179, 119, 0.08);
+}
+
+.d2-item-plate--craftable {
+  border-color: rgba(40, 217, 62, 0.45);
+}
+
+.d2-item-plate--collected {
+  box-shadow: inset 0 2px 0 var(--d2-unique), var(--plate-shadow);
+}
+
+@keyframes pulseHoradricGold {
+  0% {
+    border-color: var(--d2-unique-bright);
+    box-shadow: 0 0 0 2px rgba(199, 179, 119, 0.55), 0 0 24px rgba(199, 179, 119, 0.35);
+  }
+  70% {
+    border-color: var(--d2-unique);
+    box-shadow: 0 0 0 2px rgba(199, 179, 119, 0.35);
+  }
+  100% {
+    border-color: var(--border-strong);
+    box-shadow: var(--plate-shadow);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .entity-card--pulsing,
+  .d2-item-plate--pulsing {
+    animation: pulseHoradricGold 1.9s ease-out;
+  }
+}
+
+/* Top Action Utility Bar inside Plate */
+.d2-plate-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(22, 18, 13, 0.88);
+  border-bottom: 1px solid rgba(67, 53, 35, 0.55);
+  font-size: 11px;
+}
+
+.d2-plate-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Centered Authentic In-Game Nameplate */
+.d2-plate-head {
+  padding: 12px 14px 10px;
+  text-align: center;
+  background: var(--bg-tooltip-head);
+  border-bottom: 1px solid rgba(140, 114, 70, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.d2-item-name {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--d2-unique);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+.d2-item-name--craft {
+  color: var(--d2-craft);
+}
+
+.d2-item-name--socket {
+  color: var(--d2-socket);
+}
+
+.d2-item-name--set {
+  color: var(--d2-set);
+}
+
+.d2-item-en {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+}
+
+.d2-item-basetype {
+  font-size: 12.5px;
+  color: var(--d2-socket);
+  margin-top: 2px;
+}
+
+.d2-rune-chant {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--d2-unique-bright);
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+}
+
+.d2-req-line {
+  font-size: 12px;
+  color: var(--text-primary);
+  opacity: 0.88;
+}
+
+/*Centered Magic Affix Body (Authentic D2 ÿc3 Blue) */
+.d2-plate-mods {
+  flex: 1;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  gap: 3px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.d2-plate-mods--left {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.mod-row {
+  color: var(--d2-magic);
+  line-height: 1.5;
+}
+
+.mod-row--danger {
+  color: var(--d2-danger);
+}
+
+.mod-row--warning {
+  color: var(--d2-rare);
+}
+
+/* Plate Footer */
+.d2-plate-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border-top: 1px solid rgba(67, 53, 35, 0.55);
+  background: rgba(14, 11, 9, 0.92);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* --- Horizontal 3-Zone Tome Cards (Mercs, Cube Recipes, Systems) --- */
 .card-stack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .entity-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  position: relative;
+  background: linear-gradient(180deg, #14110d 0%, #0d0b09 100%);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  scroll-margin-top: calc(var(--header-height) + 16px);
+  box-shadow: var(--plate-shadow);
+  scroll-margin-top: calc(var(--header-height) + 18px);
   transition: border-color var(--transition-normal);
   overflow: hidden;
 }
 
 .entity-card:hover {
-  border-color: var(--border-strong);
-}
-
-@keyframes pulseActiveBorder {
-  0% {
-    border-color: var(--border-active);
-    box-shadow: 0 0 0 2px var(--focus-ring);
-  }
-  70% {
-    border-color: var(--border-active);
-    box-shadow: 0 0 0 2px var(--focus-ring);
-  }
-  100% {
-    border-color: var(--border-subtle);
-    box-shadow: none;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .entity-card--pulsing {
-    animation: pulseActiveBorder 1.8s ease-out;
-  }
+  border-color: var(--border-gold);
 }
 
 .entity-card--collected {
-  border-left: 3px solid var(--semantic-group);
+  border-left: 3px solid var(--d2-unique);
 }
 
-/* 1. Card Header Strip */
 .entity-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 9px 14px;
-  background: var(--bg-surface-elevated);
+  background: linear-gradient(90deg, #1d1711 0%, #130f0b 100%);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -512,34 +776,39 @@ button {
 }
 
 .entity-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--semantic-highlight);
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--d2-unique);
   line-height: 1.3;
 }
 
 .entity-title--craft {
-  color: var(--semantic-craft);
+  color: var(--d2-craft);
 }
 
 .entity-title--set {
-  color: var(--semantic-group);
+  color: var(--d2-set);
 }
 
 .entity-canonical {
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--text-secondary);
   margin-left: 4px;
 }
 
 .scope-badge {
-  font-size: 11px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   padding: 1px 6px;
   border-radius: var(--radius-sm);
-  color: var(--semantic-warning);
-  background: rgba(241, 196, 15, 0.12);
-  border: 1px solid rgba(241, 196, 15, 0.35);
+  color: var(--d2-rare);
+  background: rgba(240, 220, 90, 0.1);
+  border: 1px solid rgba(240, 220, 90, 0.35);
   white-space: nowrap;
 }
 
@@ -548,79 +817,68 @@ button {
   padding: 1px 6px;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  background: var(--bg-media-well);
+  background: rgba(8, 7, 6, 0.85);
   border: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.craftable-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--d2-set);
+  background: rgba(40, 217, 62, 0.11);
+  border: 1px solid rgba(40, 217, 62, 0.4);
   white-space: nowrap;
 }
 
 .entity-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
-.copy-anchor-btn {
-  min-width: 58px;
+.copy-anchor-btn,
+.collect-toggle-btn {
   padding: 3px 8px;
   font-size: 11px;
   font-weight: 500;
-  text-align: center;
   color: var(--text-secondary);
-  background: var(--bg-surface);
+  background: #120f0b;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
 }
 
-.copy-anchor-btn:hover {
-  color: var(--text-primary);
-  background: var(--bg-surface-hover);
+.copy-anchor-btn:hover,
+.collect-toggle-btn:hover {
+  color: var(--d2-unique-bright);
+  border-color: var(--border-gold);
 }
 
 .copy-anchor-btn.copied {
-  color: var(--semantic-group);
-  border-color: var(--semantic-group);
-}
-
-.collect-toggle-btn {
-  padding: 3px 8px;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-muted);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  transition: border-color var(--transition-fast), color var(--transition-fast);
-}
-
-.collect-toggle-btn:hover {
-  color: var(--text-primary);
-  border-color: var(--border-strong);
+  color: var(--d2-set);
+  border-color: var(--d2-set);
 }
 
 .collect-toggle-btn.active {
-  color: var(--semantic-group);
-  border-color: rgba(46, 204, 113, 0.45);
-  background: rgba(46, 204, 113, 0.1);
+  color: var(--d2-unique-bright);
+  border-color: var(--d2-unique);
+  background: rgba(199, 179, 119, 0.15);
 }
 
-/* 2. Card Body — Responsive 1-col / 2-zone / 3-zone Grid */
 .entity-body {
   display: grid;
   grid-template-columns: 1fr;
   gap: 12px;
-  padding: 12px 14px;
-}
-
-/* Mobile (<640px): Media + Base Specs side-by-side compactly or stacked cleanly, Modifiers below */
-.entity-top-mobile {
-  display: contents;
+  padding: 13px 14px;
 }
 
 @media (max-width: 639px) {
   .entity-body {
-    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-columns: 76px minmax(0, 1fr);
     gap: 10px 12px;
   }
 
@@ -631,40 +889,37 @@ button {
   }
 }
 
-/* Tablet (640px - 1023px): 2-zone split */
 @media (min-width: 640px) and (max-width: 1023px) {
   .entity-body {
-    grid-template-columns: 80px minmax(170px, 0.9fr) minmax(220px, 1.3fr);
+    grid-template-columns: 84px minmax(170px, 0.95fr) minmax(220px, 1.35fr);
     gap: 14px;
   }
 }
 
-/* Desktop (>= 1024px): Exact SKILL Section 4.D 3-Column Grid */
 @media (min-width: 1024px) {
   .entity-body {
-    grid-template-columns: 88px minmax(200px, 1fr) minmax(280px, 1.5fr);
-    gap: 16px;
+    grid-template-columns: 92px minmax(210px, 1fr) minmax(280px, 1.5fr);
+    gap: 18px;
     align-items: start;
   }
 }
 
-/* Zone 1: Visual Well */
 .entity-well {
   width: 100%;
-  min-height: 76px;
+  min-height: 78px;
   background: var(--bg-media-well);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.8);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
   padding: 8px 6px;
-  color: var(--semantic-highlight);
+  color: var(--d2-unique);
 }
 
-/* Zone 2: Baseline Specs */
 .entity-specs {
   display: flex;
   flex-direction: column;
@@ -683,7 +938,7 @@ button {
 .spec-key {
   font-size: 12px;
   color: var(--text-secondary);
-  min-width: 58px;
+  min-width: 62px;
   flex-shrink: 0;
 }
 
@@ -694,61 +949,6 @@ button {
   overflow-wrap: anywhere;
 }
 
-/* Structured 3-Part Rune/Component Badges */
-.token-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-
-.rune-badge-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--semantic-craft);
-  background: rgba(232, 146, 73, 0.1);
-  border: 1px solid rgba(232, 146, 73, 0.35);
-  border-radius: var(--radius-sm);
-  font-variant-numeric: tabular-nums;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.rune-badge-btn:hover {
-  background: rgba(232, 146, 73, 0.22);
-  border-color: var(--semantic-craft);
-}
-
-.rune-badge-idx {
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.crosslink-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--semantic-attribute);
-  background: rgba(116, 143, 252, 0.1);
-  border: 1px solid rgba(116, 143, 252, 0.3);
-  border-radius: var(--radius-sm);
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.crosslink-chip:hover {
-  background: rgba(116, 143, 252, 0.2);
-  border-color: var(--border-active);
-  color: var(--text-primary);
-}
-
-/* Zone 3: Structured Modifiers */
 .entity-mods {
   display: flex;
   flex-direction: column;
@@ -760,39 +960,17 @@ button {
 }
 
 .mod-group-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--d2-unique);
+  margin-top: 5px;
+  letter-spacing: 0.02em;
 }
 
 .mod-group-label:first-child {
   margin-top: 0;
 }
 
-.mod-row {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  color: var(--semantic-attribute);
-}
-
-.mod-bullet {
-  color: var(--text-muted);
-  font-size: 11px;
-  flex-shrink: 0;
-  user-select: none;
-}
-
-.mod-row--danger {
-  color: var(--semantic-danger);
-}
-
-.mod-row--warning {
-  color: var(--semantic-warning);
-}
-
-/* 3. Card Footer Bar */
 .entity-footer {
   display: flex;
   flex-wrap: wrap;
@@ -801,6 +979,7 @@ button {
   gap: 8px 12px;
   padding: 7px 14px;
   border-top: 1px solid var(--border-subtle);
+  background: rgba(10, 8, 6, 0.75);
   font-size: 11.5px;
   color: var(--text-muted);
 }
@@ -815,23 +994,83 @@ button {
 
 .footer-bridge-btn {
   font-size: 12px;
-  font-weight: 500;
-  color: var(--semantic-attribute);
+  font-weight: 600;
+  color: var(--d2-unique);
   transition: color var(--transition-fast);
 }
 
 .footer-bridge-btn:hover {
-  color: var(--text-primary);
+  color: var(--d2-unique-bright);
   text-decoration: underline;
 }
 
-/* --- Compact Striped Dark Reference Tables (SKILL Section 4.G & 7) --- */
+/* --- Interactive Rune Badges & Runeword Crosslink Chips --- */
+.token-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.rune-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--d2-craft);
+  background: linear-gradient(180deg, rgba(46, 29, 14, 0.75) 0%, rgba(22, 14, 8, 0.9) 100%);
+  border: 1px solid rgba(240, 142, 44, 0.38);
+  border-radius: var(--radius-sm);
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
+}
+
+.rune-badge-btn:hover {
+  border-color: var(--d2-craft);
+  background: rgba(240, 142, 44, 0.2);
+}
+
+.rune-badge-btn--owned {
+  border-color: rgba(40, 217, 62, 0.65);
+  box-shadow: inset 0 0 8px rgba(40, 217, 62, 0.16);
+}
+
+.rune-badge-idx {
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.crosslink-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--d2-unique);
+  background: rgba(199, 179, 119, 0.09);
+  border: 1px solid rgba(199, 179, 119, 0.34);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.crosslink-chip:hover {
+  background: rgba(199, 179, 119, 0.2);
+  border-color: var(--d2-unique-bright);
+  color: var(--d2-unique-bright);
+}
+
+/* --- Horadric Ledger Reference Tables --- */
 .obs-table-wrap {
   width: 100%;
   overflow-x: auto;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: #0e0c09;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
+  box-shadow: var(--plate-shadow);
 }
 
 .obs-table {
@@ -850,36 +1089,38 @@ button {
 }
 
 .obs-table th {
+  font-family: var(--font-serif);
   font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--bg-surface-elevated);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--d2-unique);
+  background: linear-gradient(180deg, #1d1711 0%, #14100c 100%);
+  border-bottom: 1px solid var(--border-strong);
   white-space: nowrap;
 }
 
 .obs-table tbody tr:nth-child(even) {
-  background: rgba(255, 255, 255, 0.015);
+  background: rgba(255, 235, 200, 0.014);
 }
 
 .obs-table tbody tr:hover {
   background: var(--bg-surface-hover);
 }
 
-/* Delta-Only Highlighting (SKILL Section 4.G) */
 .obs-table tbody tr.obs-row--diff {
   background: var(--semantic-diff-bg);
 }
 
 .obs-table tbody tr.obs-row--diff:hover {
-  background: rgba(241, 196, 15, 0.22);
+  background: rgba(199, 179, 119, 0.17);
 }
 
-/* --- Zero-Result Recovery Card (SKILL Section 5) --- */
+/* --- Zero-Result Tome Card --- */
 .zero-state {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, #14110d 0%, #0c0a08 100%);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  padding: 32px 20px;
+  padding: 36px 20px;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -888,9 +1129,10 @@ button {
 }
 
 .zero-state-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--d2-unique);
 }
 
 .zero-state-desc {
@@ -901,35 +1143,38 @@ button {
 
 .zero-reset-btn {
   margin-top: 4px;
-  padding: 7px 16px;
+  padding: 7px 18px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-primary);
-  background: var(--active-tile-bg);
-  border: 1px solid var(--border-active);
+  color: var(--d2-unique-bright);
+  background: linear-gradient(180deg, #332316 0%, #1d140d 100%);
+  border: 1px solid var(--border-gold);
   border-radius: var(--radius-sm);
-  transition: background-color var(--transition-fast);
+  box-shadow: var(--bevel-inset);
+  transition: border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .zero-reset-btn:hover {
-  background: rgba(92, 124, 250, 0.24);
+  border-color: var(--d2-unique-bright);
+  color: #ffffff;
 }
 
-/* --- Scrollbar --- */
+/* --- Custom Sanctuary Scrollbar --- */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-canvas);
+  background: var(--bg-abyss);
 }
 
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border-radius: 4px;
+  border: 1px solid var(--bg-abyss);
+  border-radius: 2px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+  background: var(--border-gold);
 }

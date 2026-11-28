@@ -1,6 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="20" fill="#121212"/>
-  <rect x="8" y="8" width="112" height="112" rx="14" fill="#1c1c1c" stroke="#3e3e3e" stroke-width="3"/>
-  <polygon points="64 18 102 38 92 106 36 106 26 38" fill="#0e0e0e" stroke="#c7b377" stroke-width="5"/>
-  <path d="M46 48l36 36M82 48L46 76M64 34v58" stroke="#e89249" stroke-width="6" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="stoneBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1d1712"/>
+      <stop offset="100%" stop-color="#0a0806"/>
+    </linearGradient>
+    <linearGradient id="soulfire" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff9b2f"/>
+      <stop offset="55%" stop-color="#c9321d"/>
+      <stop offset="100%" stop-color="#6e110a"/>
+    </linearGradient>
+    <linearGradient id="goldFrame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dfd09f"/>
+      <stop offset="50%" stop-color="#9e8250"/>
+      <stop offset="100%" stop-color="#544226"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="10" fill="#090706"/>
+  <rect x="6" y="6" width="116" height="116" rx="6" fill="url(#stoneBg)" stroke="url(#goldFrame)" stroke-width="3"/>
+  <rect x="12" y="12" width="104" height="104" rx="3" fill="none" stroke="#362a1b" stroke-width="1.5"/>
+  <!-- Horadric Diamond & Soulstone Shard -->
+  <polygon points="64 16 104 64 64 112 24 64" fill="#0d0a08" stroke="url(#goldFrame)" stroke-width="2.5"/>
+  <polygon points="64 24 88 64 64 104 40 64" fill="url(#soulfire)" stroke="#ffbe6b" stroke-width="1.5"/>
+  <!-- Etched Ber/Jah Horadric Rune Lines -->
+  <path d="M64 34v60M50 52l14-12 14 12M50 76l14 12 14-12" fill="none" stroke="#fff0d4" stroke-width="3.2" stroke-linecap="square"/>
 </svg>

@@ -9,15 +9,15 @@
     <div v-if="rune" class="dialog-panel" @click.stop>
       <header class="dialog-header">
         <div class="dialog-title-wrap">
-          <span class="dialog-id tabular-nums" :class="{ 'dialog-id--high': rune.tier === 'high' }">
-            #{{ String(rune.id).padStart(2, '0') }}
-          </span>
+          <div class="dialog-stone-frame">
+            <RuneStoneIcon :rune-id="rune.id" :tier="rune.tier" :size="40" />
+          </div>
           <div>
             <h3 :id="titleId" class="dialog-title">
-              {{ isZH ? `${rune.nameTW} (${rune.name})` : `${rune.name} (${rune.nameTW})` }}
+              {{ isZH ? `${rune.nameTW}號符文 (${rune.name})` : `${rune.name} Rune (${rune.nameTW})` }}
             </h3>
             <p class="dialog-meta tabular-nums">
-              {{ t('common.level') }} Lv {{ rune.level || '—' }}
+              #{{ String(rune.id).padStart(2, '0') }} · {{ t('common.level') }}: {{ rune.level || '—' }}
             </p>
           </div>
         </div>
@@ -83,6 +83,9 @@
             :key="rw.id"
             type="button"
             class="crosslink-chip"
+            @mouseenter="showRunewordTooltip($event, rw)"
+            @mousemove="moveTooltip($event)"
+            @mouseleave="hideTooltip"
             @click="onJumpRuneword(rw.name)"
           >
             <span>{{ isZH ? rw.nameTW : rw.name }}</span>
@@ -109,6 +112,8 @@ import { computed, watch, useId, useTemplateRef } from 'vue'
 import { runes } from '../data/runes.js'
 import { runewords } from '../data/runewords.js'
 import { useI18n } from '../composables/useI18n.js'
+import { useGameTooltip } from '../composables/useGameTooltip.js'
+import RuneStoneIcon from './RuneStoneIcon.vue'
 
 const { rune = null } = defineProps({
   rune: {
@@ -120,6 +125,7 @@ const { rune = null } = defineProps({
 const emit = defineEmits(['close', 'filter-runewords', 'jump-runeword'])
 
 const { t, isZH, langKey } = useI18n()
+const { showRunewordTooltip, moveTooltip, hideTooltip } = useGameTooltip()
 const titleId = useId()
 const dialogEl = useTemplateRef('dialogEl')
 
@@ -133,9 +139,13 @@ const matchingRunewords = computed(() => {
   return runewords.filter((rw) => rw.runes.includes(rune.name))
 })
 
-const close = () => emit('close')
+const close = () => {
+  hideTooltip()
+  emit('close')
+}
 
 const onJumpRuneword = (rwName) => {
+  hideTooltip()
   close()
   emit('jump-runeword', rwName)
 }
@@ -161,17 +171,20 @@ watch(
 <style scoped>
 .rune-dialog {
   margin: auto;
-  max-width: 580px;
+  max-width: 590px;
   width: calc(100% - 24px);
   padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-md);
+  background: #0d0a08;
   color: var(--text-primary);
+  box-shadow:
+    inset 0 0 0 1px rgba(199, 179, 119, 0.14),
+    0 20px 56px rgba(0, 0, 0, 0.92);
 }
 
 .rune-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(0, 0, 0, 0.8);
 }
 
 .dialog-panel {
@@ -193,32 +206,25 @@ watch(
 .dialog-title-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
-.dialog-id {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-md);
+.dialog-stone-frame {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--semantic-craft);
-  background: var(--bg-media-well);
-  border: 1px solid rgba(232, 146, 73, 0.4);
-}
-
-.dialog-id--high {
-  color: var(--semantic-danger);
-  border-color: rgba(255, 107, 107, 0.45);
+  background: #080706;
+  border: 1px solid var(--border-strong);
 }
 
 .dialog-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--semantic-craft);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--d2-craft);
 }
 
 .dialog-meta {
@@ -230,9 +236,14 @@ watch(
   width: 32px;
   height: 32px;
   border-radius: var(--radius-sm);
-  background: var(--bg-surface);
+  background: #15110d;
   border: 1px solid var(--border-strong);
   color: var(--text-secondary);
+}
+
+.dialog-close:hover {
+  border-color: var(--d2-unique);
+  color: var(--d2-unique-bright);
 }
 
 .effects-grid {
@@ -248,24 +259,24 @@ watch(
 }
 
 .effect-box {
-  padding: 9px 10px;
-  border-radius: var(--radius-md);
-  background: var(--bg-media-well);
+  padding: 10px 11px;
+  border-radius: var(--radius-sm);
+  background: #080706;
   border: 1px solid var(--border-subtle);
 }
 
 .effect-label {
   display: block;
   font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-weight: 700;
+  color: var(--d2-unique);
   margin-bottom: 3px;
 }
 
 .effect-val {
   font-size: 12.5px;
-  color: var(--semantic-attribute);
-  line-height: 1.4;
+  color: var(--d2-magic);
+  line-height: 1.45;
 }
 
 .cube-chain {
@@ -275,19 +286,19 @@ watch(
 }
 
 .chain-card {
-  padding: 8px 10px;
-  border-radius: var(--radius-md);
-  background: var(--bg-media-well);
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: #080706;
   border: 1px solid var(--border-subtle);
   font-size: 13px;
 }
 
 .chain-card--highlight {
-  border-color: rgba(232, 146, 73, 0.4);
+  border-color: rgba(240, 142, 44, 0.45);
 }
 
 .chain-formula strong {
-  color: var(--semantic-craft);
+  color: var(--d2-craft);
 }
 
 .rw-chip-list {

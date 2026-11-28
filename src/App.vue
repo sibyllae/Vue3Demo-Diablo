@@ -1,19 +1,26 @@
 <template>
   <AppHeader
     :active-view="activeView"
+    :owned-count="ownedRuneNames.size"
+    :craftable-count="matcherResults.craftable.length"
     @select-view="onSelectView"
     @open-search="searchModalOpen = true"
   />
 
   <main class="obs-main">
-    <!-- Home: Zero-Fluff Icon Launchpad -->
+    <!-- Sanctuary Command Desk (Home) -->
     <LaunchpadView
       v-if="activeView === 'home'"
       :rune-progress="runeProgress"
       :runeword-progress="runewordProgress"
+      :owned-runes="ownedRuneNames"
       :craftable-count="matcherResults.craftable.length"
+      :almost-count="matcherResults.almostReady.length"
       @select-view="onSelectView"
       @open-search="searchModalOpen = true"
+      @toggle-owned-rune="toggleOwnedRune"
+      @jump-runeword="handleJumpRuneword"
+      @navigate-shortcut="handleSearchNavigate"
     />
 
     <!-- Core Catalog 1: 33 Runes -->
@@ -21,10 +28,11 @@
       v-else-if="activeView === 'runes'"
       :filters="filters"
       :collected-rune-ids="collectedRuneIds"
+      :owned-runes="ownedRuneNames"
       :pulsed-slug="pulsedSlug"
-      @go-home="onSelectView('home')"
       @jump-slug="handleJumpSlug"
       @toggle-collected="toggleCollectedRune"
+      @toggle-owned-rune="toggleOwnedRune"
       @inspect-rune="openRuneDetail"
       @filter-runewords-by-rune="handleFilterRunewordsByRune"
     />
@@ -34,8 +42,8 @@
       v-else-if="activeView === 'runewords'"
       :filters="filters"
       :collected-runeword-ids="collectedRunewordIds"
+      :owned-runes="ownedRuneNames"
       :pulsed-slug="pulsedSlug"
-      @go-home="onSelectView('home')"
       @jump-slug="handleJumpSlug"
       @toggle-collected="toggleCollectedRuneword"
       @inspect-rune="openRuneDetail"
@@ -47,7 +55,6 @@
       v-else-if="activeView === 'bases'"
       :filters="filters"
       :pulsed-slug="pulsedSlug"
-      @go-home="onSelectView('home')"
       @jump-slug="handleJumpSlug"
       @jump-runeword="handleJumpRuneword"
       @filter-runewords-by-base="handleFilterRunewordsByBase"
@@ -58,7 +65,6 @@
       v-else-if="activeView === 'charms'"
       :filters="filters"
       :pulsed-slug="pulsedSlug"
-      @go-home="onSelectView('home')"
       @jump-slug="handleJumpSlug"
     />
 
@@ -67,29 +73,26 @@
       v-else-if="activeView === 'cube'"
       :filters="filters"
       :pulsed-slug="pulsedSlug"
-      @go-home="onSelectView('home')"
       @jump-slug="handleJumpSlug"
       @inspect-rune="openRuneDetail"
     />
 
-    <!-- Tool 1: My Runes Stash Calculator -->
+    <!-- Tool 1: Horadric Rune Stash Calculator -->
     <RuneMatcherSection
       v-else-if="activeView === 'matcher'"
       :owned-runes="ownedRuneNames"
       :results="matcherResults"
-      @go-home="onSelectView('home')"
       @toggle-rune="toggleOwnedRune"
       @preset="selectOwnedPreset"
       @inspect-rune="openRuneDetail"
       @jump-runeword="handleJumpRuneword"
     />
 
-    <!-- Tool 2: Legacy vs D2R Diff-Highlighted Translation Table -->
+    <!-- Tool 2: Legacy vs D2R Lexicon -->
     <TranslationsView
       v-else-if="activeView === 'translations'"
       :filters="filters"
       :pulsed-slug="pulsedSlug"
-      @go-home="onSelectView('home')"
       @navigate-link="handleTranslationLink"
     />
 
@@ -97,7 +100,6 @@
     <GuideSection
       v-else-if="activeView === 'breakpoints'"
       :filters="filters"
-      @go-home="onSelectView('home')"
       @view-colossal-jewels="navigateTo('charms', { charmQ: '', charmCat: 'colossal-jewel' })"
     />
 
@@ -105,7 +107,6 @@
     <MercsView
       v-else-if="activeView === 'mercs'"
       :pulsed-slug="pulsedSlug"
-      @go-home="onSelectView('home')"
       @jump-runeword="handleJumpRuneword"
     />
 
@@ -114,11 +115,10 @@
       v-else-if="activeView === 'farming'"
       :filters="filters"
       :pulsed-slug="pulsedSlug"
-      @go-home="onSelectView('home')"
     />
   </main>
 
-  <!-- Mobile Filter Elevator (`直達電梯` — SKILL Section 4.E.5) -->
+  <!-- Floating Scroll-to-Filters Button -->
   <button
     v-if="showElevator && activeView !== 'home'"
     type="button"
@@ -129,7 +129,7 @@
     {{ t('common.elevator') }}
   </button>
 
-  <!-- Standalone PWA Back-Navigation Aid (`←` — SKILL Section 4.H) -->
+  <!-- Standalone PWA Back Aid -->
   <button
     v-if="showStandaloneBack"
     type="button"
@@ -140,7 +140,7 @@
     ← {{ t('common.pwaBack') }}
   </button>
 
-  <!-- Keyboard-First Global Search Modal (`Q`) -->
+  <!-- Global Search Modal (`Q`) -->
   <GlobalSearchModal
     v-model:open="searchModalOpen"
     @navigate="handleSearchNavigate"
@@ -154,11 +154,14 @@
     @jump-runeword="handleJumpRuneword"
   />
 
+  <!-- Global D2R In-Game Floating Tooltip -->
+  <GameTooltipOverlay />
+
   <AppFooter />
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import AppFooter from './components/AppFooter.vue'
 import LaunchpadView from './components/LaunchpadView.vue'
@@ -174,13 +177,16 @@ import MercsView from './components/MercsView.vue'
 import FarmingView from './components/FarmingView.vue'
 import GlobalSearchModal from './components/GlobalSearchModal.vue'
 import RuneDetailModal from './components/RuneDetailModal.vue'
+import GameTooltipOverlay from './components/GameTooltipOverlay.vue'
 import { runes } from './data/runes.js'
 import { makeSlug } from './utils/formatters.js'
 import { useI18n } from './composables/useI18n.js'
 import { useChronicle } from './composables/useChronicle.js'
 import { useUrlState } from './composables/useUrlState.js'
+import { useGameTooltip } from './composables/useGameTooltip.js'
 
 const { t } = useI18n()
+const { hideTooltip } = useGameTooltip()
 
 const {
   collectedRuneIds,
@@ -214,7 +220,12 @@ const showStandaloneBack = computed(
   () => isStandalonePwa.value && activeView.value !== 'home',
 )
 
+watch(activeView, () => {
+  hideTooltip()
+})
+
 function onSelectView(viewId, preset = null) {
+  hideTooltip()
   navigateTo(viewId, preset, '')
 }
 
@@ -226,6 +237,7 @@ function handleJumpSlug(slug) {
 }
 
 function openRuneDetail(runeOrName) {
+  hideTooltip()
   const target =
     typeof runeOrName === 'string'
       ? runes.find((r) => r.name === runeOrName)
@@ -243,11 +255,13 @@ function handleFilterRunewordsByRune(runeName) {
     rwRune: runeName,
     rwMode: 'contains',
     rwUncollected: false,
+    rwOnlyCraftable: false,
   })
 }
 
 function handleJumpRuneword(rwName) {
   inspectedRune.value = null
+  hideTooltip()
   navigateTo(
     'runewords',
     {
@@ -257,6 +271,7 @@ function handleJumpRuneword(rwName) {
       rwPatch: 'all',
       rwRune: 'all',
       rwUncollected: false,
+      rwOnlyCraftable: false,
     },
     makeSlug('rw', rwName),
   )
@@ -286,6 +301,7 @@ function handleFilterRunewordsByBase(base) {
     rwPatch: 'all',
     rwRune: 'all',
     rwUncollected: false,
+    rwOnlyCraftable: false,
   })
 }
 
@@ -295,7 +311,8 @@ function handleTranslationLink(link) {
 }
 
 function handleSearchNavigate({ view, preset, slug }) {
-  navigateTo(view, preset, slug)
+  hideTooltip()
+  navigateTo(view, preset || null, slug || '')
 }
 
 function scrollToTopFilters() {
@@ -313,7 +330,7 @@ function handleStandaloneBack() {
 }
 
 function onScroll() {
-  showElevator.value = window.scrollY > window.innerHeight * 1.5
+  showElevator.value = window.scrollY > window.innerHeight * 1.4
 }
 
 function onPopState() {
@@ -355,19 +372,21 @@ onUnmounted(() => {
   right: 16px;
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   z-index: 95;
-  padding: 8px 13px;
+  padding: 8px 14px;
+  font-family: var(--font-serif);
   font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-primary);
-  background: rgba(36, 36, 36, 0.92);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  font-weight: 700;
+  color: var(--d2-unique-bright);
+  background: rgba(16, 13, 10, 0.95);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
+  transition: border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .floating-elevator-btn:hover {
-  border-color: var(--border-active);
-  background: var(--bg-surface-hover);
+  border-color: var(--d2-unique-bright);
+  color: #ffffff;
 }
 
 .floating-elevator-btn--shifted {
@@ -382,10 +401,10 @@ onUnmounted(() => {
   min-height: 38px;
   padding: 8px 14px;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-  background: rgba(28, 28, 28, 0.92);
-  border: 1px solid var(--border-active);
-  border-radius: var(--radius-md);
+  font-weight: 700;
+  color: var(--d2-unique-bright);
+  background: rgba(16, 13, 10, 0.95);
+  border: 1px solid var(--d2-unique);
+  border-radius: var(--radius-sm);
 }
 </style>

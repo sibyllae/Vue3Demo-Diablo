@@ -3,15 +3,12 @@
     <div class="container farming-stack">
       <div class="view-topbar">
         <div>
-          <h1 class="obs-section-heading obs-section-heading--secondary">{{ t('farming.title') }}</h1>
+          <h1 class="obs-section-heading">{{ t('farming.title') }}</h1>
           <p class="obs-section-desc">{{ t('farming.desc') }}</p>
         </div>
-        <button type="button" class="hub-back-btn" @click="$emit('go-home')">
-          ← {{ t('brand.hub') }}
-        </button>
       </div>
 
-      <!-- Filter by Missing Monster Immunity -->
+      <!-- Filter by Zero Native Monster Immunity -->
       <div class="filter-panel">
         <div class="filter-search-row">
           <span class="filter-group-label">{{ t('farming.noImmuneFilter') }}</span>
@@ -30,15 +27,15 @@
         </div>
       </div>
 
-      <!-- Alvl 85 & Top Farming Areas Matrix -->
+      <!-- Alvl 85 & Terror Farming Areas Matrix -->
       <div class="obs-table-wrap">
         <table class="obs-table tabular-nums">
           <thead>
             <tr>
               <th>Act / Alvl</th>
-              <th>Zone</th>
-              <th>Immunities</th>
-              <th>Recommended Builds & Highlights</th>
+              <th>Sanctuary Zone</th>
+              <th>Native Immunities</th>
+              <th>Recommended Builds & Drop Notes</th>
             </tr>
           </thead>
           <tbody>
@@ -52,8 +49,8 @@
               }"
             >
               <td class="act-cell">
-                <strong>{{ z.act }}</strong>
-                <span class="alvl-sub">Lv {{ z.alvl }}</span>
+                <strong class="act-roman">{{ z.act }}</strong>
+                <span class="alvl-sub">Alvl {{ z.alvl }}</span>
               </td>
               <td>
                 <div class="zone-title">{{ isZH ? z.nameTW : z.nameEN }}</div>
@@ -61,7 +58,7 @@
               </td>
               <td>
                 <div class="imm-badges">
-                  <span v-if="z.immunities.length === 0" class="imm-tag imm-tag--none">None ✓</span>
+                  <span v-if="z.immunities.length === 0" class="imm-tag imm-tag--none">Zero Immune</span>
                   <span
                     v-for="imm in z.immunities"
                     :key="imm"
@@ -81,17 +78,17 @@
         </table>
       </div>
 
-      <!-- Pandemonium Event (Uber Tristram Hellfire Torch) 5-Step Cheat Sheet -->
+      <!-- Pandemonium Event (Uber Tristram Hellfire Torch) 5-Step Tome -->
       <div class="uber-section">
         <h2 class="obs-section-heading">{{ t('farming.uberTitle') }}</h2>
         <div class="obs-table-wrap">
           <table class="obs-table tabular-nums">
             <thead>
               <tr>
-                <th>Step / Item</th>
-                <th>Location</th>
+                <th>Stage / Relic</th>
+                <th>Sanctuary Location</th>
                 <th>Boss</th>
-                <th>Strategy & Mechanics</th>
+                <th>Mechanics & Tactical Notes</th>
               </tr>
             </thead>
             <tbody>
@@ -123,8 +120,6 @@ const { filters, pulsedSlug = '' } = defineProps({
   pulsedSlug: { type: String, default: '' },
 })
 
-defineEmits(['go-home'])
-
 const { t, isZH, langKey } = useI18n()
 
 const immuneFilters = [
@@ -146,11 +141,16 @@ const filteredZones = computed(() => {
 .farming-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .act-cell {
   white-space: nowrap;
+}
+
+.act-roman {
+  font-family: var(--font-display);
+  color: var(--d2-unique);
 }
 
 .alvl-sub {
@@ -160,8 +160,9 @@ const filteredZones = computed(() => {
 }
 
 .zone-title {
-  font-weight: 600;
-  color: var(--semantic-highlight);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--d2-unique-bright);
 }
 
 .zone-sub {
@@ -176,41 +177,48 @@ const filteredZones = computed(() => {
 }
 
 .imm-tag {
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-media-well);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: #090806;
   border: 1px solid var(--border-subtle);
 }
 
 .imm-tag--none {
-  color: var(--semantic-group);
-  border-color: rgba(46, 204, 113, 0.4);
+  color: var(--d2-set);
+  border-color: rgba(40, 217, 62, 0.45);
 }
 
 .imm-tag--cold {
-  color: #74c0fc;
+  color: #6ec4ff;
+  border-color: rgba(110, 196, 255, 0.35);
 }
 
 .imm-tag--fire {
-  color: #ff6b6b;
+  color: #f06048;
+  border-color: rgba(240, 96, 72, 0.35);
 }
 
 .imm-tag--lightning {
-  color: #f1c40f;
+  color: #f2da58;
+  border-color: rgba(242, 218, 88, 0.35);
 }
 
 .imm-tag--poison {
-  color: #2ecc71;
+  color: #36db52;
+  border-color: rgba(54, 219, 82, 0.35);
 }
 
 .imm-tag--physical {
-  color: #e6b85c;
+  color: #d9c59a;
+  border-color: rgba(217, 197, 154, 0.35);
 }
 
 .imm-tag--magic {
-  color: #b197fc;
+  color: #b492ff;
+  border-color: rgba(180, 146, 255, 0.35);
 }
 
 .zone-builds {
@@ -225,25 +233,27 @@ const filteredZones = computed(() => {
 }
 
 .uber-section {
-  margin-top: 12px;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
 .uber-step {
-  font-weight: 600;
-  color: var(--semantic-highlight);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--d2-unique);
   white-space: nowrap;
 }
 
 .uber-boss {
-  font-weight: 600;
-  color: var(--semantic-danger);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--d2-danger);
   white-space: nowrap;
 }
 
 .row-pulsing {
-  outline: 2px solid var(--border-active);
+  outline: 2px solid var(--d2-unique);
 }
 </style>

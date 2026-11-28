@@ -6,13 +6,10 @@
       'mod-row--warning': variant === 'warning',
     }"
   >
-    <span class="mod-bullet" aria-hidden="true">⬩</span>
-    <span>
-      <template v-for="(seg, idx) in segments" :key="idx">
-        <span v-if="seg.isRange" class="stat-range">{{ seg.text }}</span>
-        <template v-else>{{ seg.text }}</template>
-      </template>
-    </span>
+    <template v-for="(seg, idx) in segments" :key="idx">
+      <span v-if="seg.isRange" class="stat-range">{{ seg.text }}</span>
+      <template v-else>{{ seg.text }}</template>
+    </template>
   </div>
 </template>
 

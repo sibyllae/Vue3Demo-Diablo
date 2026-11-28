@@ -1,135 +1,214 @@
 <template>
-  <section class="view-shell launchpad-view">
-    <div class="container launchpad-stack">
-      <!-- Instant Search Trigger Strip (Utility Above the Fold, Zero Editorial Fluff) -->
-      <div class="launchpad-command-bar">
-        <button
-          type="button"
-          class="launchpad-search-trigger"
-          @click="$emit('open-search')"
-        >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M21 21l-4.35-4.35" />
-          </svg>
-          <span class="trigger-placeholder">{{ t('search.placeholder') }}</span>
-          <kbd class="trigger-kbd">Q</kbd>
-        </button>
+  <section class="view-shell sanctuary-desk">
+    <div class="container desk-stack">
+      <!-- 1. SANCTUARY COMMAND ALTAR (Atmospheric Header + Instant Search + Hot Meta Jumps) -->
+      <div class="altar-banner">
+        <div class="altar-top">
+          <div class="altar-copy">
+            <p class="altar-eyebrow">{{ t('hub.heroEyebrow') }}</p>
+            <h1 class="altar-title">{{ t('hub.heroTitle') }}</h1>
+            <p class="altar-desc">{{ t('hub.heroDesc') }}</p>
+          </div>
 
-        <div class="chronicle-mini tabular-nums">
+          <!-- Holy Grail Progress Plaques -->
+          <div class="grail-counters tabular-nums">
+            <button
+              type="button"
+              class="grail-plaque"
+              @click="$emit('select-view', 'runes', { runeUncollected: false })"
+            >
+              <span class="grail-label">{{ t('nav.runes') }}</span>
+              <span class="grail-val grail-val--rune">{{ runeProgress.collected }}<small>/{{ runeProgress.total }}</small></span>
+            </button>
+            <button
+              type="button"
+              class="grail-plaque"
+              @click="$emit('select-view', 'runewords', { rwUncollected: false })"
+            >
+              <span class="grail-label">{{ t('nav.runewords') }}</span>
+              <span class="grail-val grail-val--rw">{{ runewordProgress.collected }}<small>/{{ runewordProgress.total }}</small></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Prominent Command Search Bar -->
+        <div class="altar-search-row">
           <button
             type="button"
-            class="chronicle-pill"
-            @click="$emit('select-view', 'runes', { runeUncollected: false })"
+            class="altar-search-trigger"
+            @click="$emit('open-search')"
           >
-            <span class="chronicle-dot chronicle-dot--rune"></span>
-            <span>{{ t('nav.runes') }} {{ runeProgress.collected }}/{{ runeProgress.total }}</span>
+            <D2Icon name="search" :size="17" class="altar-search-icon" />
+            <span class="altar-search-text">{{ t('search.placeholder') }}</span>
+            <kbd class="altar-kbd">Q</kbd>
           </button>
+        </div>
+
+        <!-- 1-Click Veteran Quick-Jump Chips (Hoverable for Runewords!) -->
+        <div class="hot-jumps-row">
+          <span class="hot-jumps-label">{{ t('hub.hotLabel') }}</span>
           <button
+            v-for="hot in hotShortcuts"
+            :key="hot.label"
             type="button"
-            class="chronicle-pill"
-            @click="$emit('select-view', 'runewords', { rwUncollected: false })"
+            class="hot-jump-chip"
+            @mouseenter="hot.rw ? showRunewordTooltip($event, hot.rw) : null"
+            @mousemove="hot.rw ? moveTooltip($event) : null"
+            @mouseleave="hideTooltip"
+            @click="onHotJump(hot)"
           >
-            <span class="chronicle-dot chronicle-dot--rw"></span>
-            <span>{{ t('nav.runewords') }} {{ runewordProgress.collected }}/{{ runewordProgress.total }}</span>
+            {{ isZH ? hot.zh : hot.en }}
           </button>
         </div>
       </div>
 
-      <!-- Bucket 1: Core Entity Catalogs (3px Red Primary Accent Bar) -->
-      <div class="launchpad-bucket">
-        <h1 class="obs-section-heading">{{ t('hub.bucketCatalogs') }}</h1>
+      <!-- 2. HORADRIC LIVE RUNE STASH TRAY (D2Runewizard Style — Toggle Owned Runes Right on Home!) -->
+      <div class="stash-tray-card">
+        <div class="stash-tray-head">
+          <div>
+            <h2 class="tray-heading">
+              <D2Icon name="stash" :size="16" class="tray-icon" />
+              <span>{{ t('hub.stashStripTitle') }}</span>
+            </h2>
+            <p class="tray-sub">{{ t('hub.stashStripSub') }}</p>
+          </div>
 
-        <div class="launchpad-grid">
+          <div class="stash-tray-stats tabular-nums">
+            <button
+              v-if="craftableCount > 0"
+              type="button"
+              class="tray-stat-pill tray-stat-pill--ready"
+              @click="$emit('select-view', 'runewords', { rwOnlyCraftable: true, rwCat: 'all', rwSockets: 'all', rwPatch: 'all', rwRune: 'all' })"
+            >
+              {{ t('hub.craftableNow', { count: craftableCount }) }}
+            </button>
+            <button
+              v-if="almostCount > 0"
+              type="button"
+              class="tray-stat-pill tray-stat-pill--almost"
+              @click="$emit('select-view', 'matcher')"
+            >
+              {{ t('hub.almostNow', { count: almostCount }) }}
+            </button>
+            <button
+              type="button"
+              class="tray-open-link"
+              @click="$emit('select-view', 'matcher')"
+            >
+              {{ t('hub.openMatcher') }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact 33-Rune Stone Strip -->
+        <div class="mini-rune-strip">
           <button
-            v-for="tile in catalogTiles"
-            :key="tile.id"
+            v-for="r in runes"
+            :key="r.id"
             type="button"
-            class="launchpad-tile"
-            @click="$emit('select-view', tile.id)"
+            class="mini-rune-cell"
+            :class="{
+              owned: ownedRunes.has(r.name),
+              high: r.tier === 'high',
+            }"
+            :aria-pressed="ownedRunes.has(r.name)"
+            @mouseenter="showRuneTooltip($event, r)"
+            @mousemove="moveTooltip($event)"
+            @mouseleave="hideTooltip"
+            @click="$emit('toggle-owned-rune', r.name)"
           >
-            <span class="tile-well" :class="`tile-well--${tile.tone}`" aria-hidden="true">
-              <!-- Crisp Vector Domain Glyphs -->
-              <svg v-if="tile.icon === 'rune'" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <polygon points="12 2 20 7 18 19 6 19 4 7" />
-                <path d="M9 9l6 6M15 9l-6 4M12 6v10" />
-              </svg>
-              <svg v-else-if="tile.icon === 'runeword'" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M14.5 4l5.5 5.5-9.5 9.5H5v-5.5L14.5 4z" />
-                <circle cx="9.5" cy="14.5" r="1.2" fill="currentColor" />
-                <circle cx="13" cy="11" r="1.2" fill="currentColor" />
-              </svg>
-              <svg v-else-if="tile.icon === 'base'" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M12 3l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3z" />
-                <circle cx="10" cy="10" r="1.3" />
-                <circle cx="14" cy="10" r="1.3" />
-                <circle cx="10" cy="14" r="1.3" />
-                <circle cx="14" cy="14" r="1.3" />
-              </svg>
-              <svg v-else-if="tile.icon === 'charm'" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <polygon points="12 2 19 9 12 22 5 9" />
-                <path d="M9 9l4 4-2 5" />
-              </svg>
-              <svg v-else viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-                <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
-              </svg>
-            </span>
-
-            <span class="tile-title" :class="`tile-title--${tile.tone}`">
-              {{ t(tile.labelKey) }}
-            </span>
-            <span class="tile-sub">{{ t(`${tile.labelKey}.sub`) }}</span>
-            <span class="tile-badge tabular-nums">{{ tile.badge }}</span>
+            <RuneStoneIcon :rune-id="r.id" :tier="r.tier" :owned="ownedRunes.has(r.name)" :size="22" />
+            <span class="mini-rune-label">{{ isZH ? r.nameTW : r.name }}</span>
+            <span class="mini-rune-num tabular-nums">#{{ String(r.id).padStart(2, '0') }}</span>
           </button>
         </div>
       </div>
 
-      <!-- Bucket 2: Reference Tables, Calculators & Endgame (3px Teal Secondary Accent Bar) -->
-      <div class="launchpad-bucket">
-        <h2 class="obs-section-heading obs-section-heading--secondary">{{ t('hub.bucketTools') }}</h2>
-
-        <div class="launchpad-grid">
+      <!-- 3. ICONIC LADDER & ENDGAME RUNEWORDS SPOTLIGHT (Hover to Preview Full D2 Tooltip!) -->
+      <div class="spotlight-block">
+        <div class="spotlight-head">
+          <h2 class="obs-section-heading">{{ t('hub.metaSpotlight') }}</h2>
           <button
-            v-for="tile in toolTiles"
-            :key="tile.id"
             type="button"
-            class="launchpad-tile"
-            @click="$emit('select-view', tile.id)"
+            class="tray-open-link"
+            @click="$emit('select-view', 'runewords')"
           >
-            <span class="tile-well" :class="`tile-well--${tile.tone}`" aria-hidden="true">
-              <svg v-if="tile.icon === 'matcher'" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <path d="M7 9h4M7 13h10M15 9l2 2 3-3" />
-              </svg>
-              <svg v-else-if="tile.icon === 'trans'" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M4 6h9M8.5 4v2M5.5 6c.5 3.5 2.5 6 6 7.5M9.5 9.5C8.2 12 6.5 13.5 4 14.5" />
-                <path d="M13 19l3.5-9 3.5 9M14.2 16h4.6" />
-              </svg>
-              <svg v-else-if="tile.icon === 'bp'" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <circle cx="12" cy="13" r="8" />
-                <path d="M12 9v4l3 2M9 2h6" />
-              </svg>
-              <svg v-else-if="tile.icon === 'merc'" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M5 19L19 5M15 5h4v4M6 14l4 4" />
-                <circle cx="8" cy="8" r="2.5" />
-              </svg>
-              <svg v-else viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <ellipse cx="12" cy="12" rx="7" ry="9" />
-                <path d="M12 6c2 2 2 10 0 12M9 10c1.5 1 4.5 1 6 0" />
-              </svg>
-            </span>
+            {{ t('hub.viewAllRw') }}
+          </button>
+        </div>
 
-            <span class="tile-title" :class="`tile-title--${tile.tone}`">
-              {{ t(tile.labelKey) }}
-            </span>
-            <span class="tile-sub">{{ t(`${tile.labelKey}.sub`) }}</span>
-            <span class="tile-badge tabular-nums">{{ tile.badge }}</span>
+        <div class="spotlight-grid">
+          <button
+            v-for="rw in spotlightRunewords"
+            :key="rw.id"
+            type="button"
+            class="spotlight-plate"
+            :class="{ 'spotlight-plate--ready': isRwCraftable(rw) }"
+            @mouseenter="showRunewordTooltip($event, rw)"
+            @mousemove="moveTooltip($event)"
+            @mouseleave="hideTooltip"
+            @click="$emit('jump-runeword', rw.name)"
+          >
+            <div class="sp-top">
+              <span class="sp-name">{{ isZH ? rw.nameTW : rw.name }}</span>
+              <span class="sp-meta tabular-nums">{{ rw.sockets }}S · Lv {{ rw.level }}</span>
+            </div>
+            <div class="sp-chant">'{{ rw.runes.join('') }}'</div>
+            <div class="sp-bases">{{ rw.itemTypes[langKey].join(' · ') }}</div>
           </button>
         </div>
       </div>
 
-      <p class="launchpad-hint">{{ t('hub.quickHint') }}</p>
+      <!-- 4. TWO-WING HORADRIC CODEX DIRECTORY (Structured Asymmetric Plaques, Zero App-Icon Clutter) -->
+      <div class="codex-wings">
+        <!-- Wing I: Itemization & Horadric Forge -->
+        <div class="codex-wing">
+          <h2 class="obs-section-heading">{{ t('hub.bucketForge') }}</h2>
+          <div class="tome-list">
+            <button
+              v-for="entry in forgeEntries"
+              :key="entry.id"
+              type="button"
+              class="tome-plaque"
+              @click="$emit('select-view', entry.id)"
+            >
+              <span class="tome-sigil" :class="`tome-sigil--${entry.tone}`">
+                <D2Icon :name="entry.icon" :size="20" />
+              </span>
+              <span class="tome-body">
+                <span class="tome-title">{{ t(entry.labelKey) }}</span>
+                <span class="tome-desc">{{ t(`${entry.labelKey}.sub`) }}</span>
+              </span>
+              <span class="tome-count tabular-nums">{{ entry.badge }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Wing II: Combat Frames & Endgame Hunting -->
+        <div class="codex-wing">
+          <h2 class="obs-section-heading">{{ t('hub.bucketSanctuary') }}</h2>
+          <div class="tome-list">
+            <button
+              v-for="entry in sanctuaryEntries"
+              :key="entry.id"
+              type="button"
+              class="tome-plaque"
+              @click="$emit('select-view', entry.id)"
+            >
+              <span class="tome-sigil" :class="`tome-sigil--${entry.tone}`">
+                <D2Icon :name="entry.icon" :size="20" />
+              </span>
+              <span class="tome-body">
+                <span class="tome-title">{{ t(entry.labelKey) }}</span>
+                <span class="tome-desc">{{ t(`${entry.labelKey}.sub`) }}</span>
+              </span>
+              <span class="tome-count tabular-nums">{{ entry.badge }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="desk-hint">{{ t('hub.quickHint') }}</p>
     </div>
   </section>
 </template>
@@ -144,273 +223,609 @@ import { craftedRecipes } from '../data/craftedItems.js'
 import { cubeRecipes } from '../data/cubeRecipes.js'
 import { translationEntries } from '../data/translations.js'
 import { classBreakpoints } from '../data/breakpointsAndEndgame.js'
-import { mercenaries, farmingZones } from '../data/mercsAndFarming.js'
+import { mercenaries } from '../data/mercsAndFarming.js'
 import { useI18n } from '../composables/useI18n.js'
+import { useGameTooltip } from '../composables/useGameTooltip.js'
+import D2Icon from './D2Icon.vue'
+import RuneStoneIcon from './RuneStoneIcon.vue'
 
-const { runeProgress, runewordProgress, craftableCount = 0 } = defineProps({
+const {
+  runeProgress,
+  runewordProgress,
+  ownedRunes,
+  craftableCount = 0,
+  almostCount = 0,
+} = defineProps({
   runeProgress: { type: Object, required: true },
   runewordProgress: { type: Object, required: true },
+  ownedRunes: { type: Object, required: true },
   craftableCount: { type: Number, default: 0 },
+  almostCount: { type: Number, default: 0 },
 })
 
-defineEmits(['select-view', 'open-search'])
+const emit = defineEmits([
+  'select-view',
+  'open-search',
+  'toggle-owned-rune',
+  'jump-runeword',
+  'navigate-shortcut',
+])
 
-const { t } = useI18n()
+const { t, isZH, langKey } = useI18n()
+const { showRuneTooltip, showRunewordTooltip, moveTooltip, hideTooltip } = useGameTooltip()
 
-const catalogTiles = computed(() => [
-  { id: 'runes', labelKey: 'nav.runes', icon: 'rune', tone: 'craft', badge: `${runes.length}` },
-  { id: 'runewords', labelKey: 'nav.runewords', icon: 'runeword', tone: 'gold', badge: `${runewords.length}` },
-  { id: 'bases', labelKey: 'nav.bases', icon: 'base', tone: 'attr', badge: `${baseItems.length}` },
-  { id: 'charms', labelKey: 'nav.charms', icon: 'charm', tone: 'warn', badge: `${sunderAndEndgameItems.length}` },
+const SPOTLIGHT_NAMES = ['Stealth', 'Spirit', 'Insight', 'Grief', 'Infinity', 'Enigma']
+const spotlightRunewords = computed(() =>
+  SPOTLIGHT_NAMES.map((n) => runewords.find((rw) => rw.name === n)).filter(Boolean),
+)
+
+function isRwCraftable(rw) {
+  return ownedRunes.size > 0 && rw.runes.every((rn) => ownedRunes.has(rn))
+}
+
+const hotShortcuts = [
+  { label: 'enigma', zh: '謎團 Enigma', en: 'Enigma', rw: 'Enigma' },
+  { label: 'grief', zh: '悲痛／悔恨 Grief', en: 'Grief', rw: 'Grief' },
+  { label: 'infinity', zh: '無限 Infinity', en: 'Infinity', rw: 'Infinity' },
+  { label: 'spirit', zh: '精神 Spirit', en: 'Spirit', rw: 'Spirit' },
+  { label: 'insight', zh: '靈光／眼光 Insight', en: 'Insight', rw: 'Insight' },
+  { label: 'monarch', zh: '統治者大盾 (統盾)', en: 'Monarch 4S', view: 'bases', slug: 'base-monarch' },
+  { label: 'sunder', zh: '天堂裂痕 (破電板)', en: 'Lightning Sunder', view: 'charms', slug: 'charm-crack-heavens' },
+  { label: 'merc', zh: '三祈禱米山配裝', en: 'Triple-Prayer Merc', view: 'mercs', slug: 'merc-act2-prayer' },
+]
+
+function onHotJump(hot) {
+  hideTooltip()
+  if (hot.rw) {
+    emit('jump-runeword', hot.rw)
+  } else {
+    emit('navigate-shortcut', { view: hot.view, slug: hot.slug })
+  }
+}
+
+const forgeEntries = computed(() => [
+  { id: 'runewords', labelKey: 'nav.runewords', icon: 'weapon', tone: 'gold', badge: `${runewords.length}` },
+  { id: 'runes', labelKey: 'nav.runes', icon: 'jewel', tone: 'craft', badge: `${runes.length}` },
+  { id: 'bases', labelKey: 'nav.bases', icon: 'shield', tone: 'socket', badge: `${baseItems.length}` },
+  { id: 'charms', labelKey: 'nav.charms', icon: 'sunder', tone: 'gold', badge: `${sunderAndEndgameItems.length}` },
   { id: 'cube', labelKey: 'nav.cube', icon: 'cube', tone: 'craft', badge: `${craftedRecipes.length + cubeRecipes.length}` },
 ])
 
-const toolTiles = computed(() => [
+const sanctuaryEntries = computed(() => [
   {
     id: 'matcher',
     labelKey: 'nav.matcher',
-    icon: 'matcher',
-    tone: 'group',
-    badge: craftableCount > 0 ? `${craftableCount} Ready` : 'Stash',
+    icon: 'stash',
+    tone: 'set',
+    badge: craftableCount > 0 ? `${craftableCount} Ready` : `${ownedRunes.size}/33`,
   },
-  { id: 'translations', labelKey: 'nav.translations', icon: 'trans', tone: 'warn', badge: `${translationEntries.length}` },
-  { id: 'breakpoints', labelKey: 'nav.breakpoints', icon: 'bp', tone: 'attr', badge: `${classBreakpoints.length} Classes` },
-  { id: 'mercs', labelKey: 'nav.mercs', icon: 'merc', tone: 'gold', badge: `${mercsCount}` },
-  { id: 'farming', labelKey: 'nav.farming', icon: 'farm', tone: 'danger', badge: `Alvl 85` },
+  { id: 'breakpoints', labelKey: 'nav.breakpoints', icon: 'breakpoints', tone: 'magic', badge: `${classBreakpoints.length} Classes` },
+  { id: 'mercs', labelKey: 'nav.mercs', icon: 'mercs', tone: 'gold', badge: `${mercenaries.length} Acts` },
+  { id: 'farming', labelKey: 'nav.farming', icon: 'farming', tone: 'crimson', badge: 'Alvl 85 / Ubers' },
+  { id: 'translations', labelKey: 'nav.translations', icon: 'translations', tone: 'rare', badge: `${translationEntries.length}` },
 ])
-
-const mercsCount = `${mercenaries.length} Mercs`
-void farmingZones
 </script>
 
 <style scoped>
-.launchpad-stack {
+.desk-stack {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.launchpad-command-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+/* 1. Sanctuary Command Altar */
+.altar-banner {
+  position: relative;
+  padding: 20px 20px 16px;
+  background:
+    radial-gradient(ellipse 75% 120% at 50% 0%, rgba(158, 36, 24, 0.22) 0%, transparent 70%),
+    linear-gradient(180deg, #18130e 0%, #0e0b09 100%);
+  border: 1px solid var(--border-gold);
   border-radius: var(--radius-md);
+  box-shadow: var(--plate-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.launchpad-search-trigger {
-  flex: 1 1 280px;
+.altar-banner::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(199, 179, 119, 0.12);
+  pointer-events: none;
+}
+
+.altar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.altar-copy {
+  max-width: 720px;
+}
+
+.altar-eyebrow {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--crimson-bright);
+  margin-bottom: 4px;
+}
+
+.altar-title {
+  font-family: var(--font-serif);
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 700;
+  color: var(--d2-unique-bright);
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+
+.altar-desc {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.grail-counters {
   display: flex;
   align-items: center;
-  gap: 9px;
-  height: 36px;
-  padding: 0 10px 0 12px;
-  background: var(--bg-media-well);
+  gap: 8px;
+}
+
+.grail-plaque {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 7px 12px;
+  background: rgba(8, 7, 6, 0.85);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition-fast);
+}
+
+.grail-plaque:hover {
+  border-color: var(--d2-unique);
+}
+
+.grail-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.grail-val {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.grail-val small {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-left: 1px;
+}
+
+.grail-val--rune {
+  color: var(--d2-craft);
+}
+
+.grail-val--rw {
+  color: var(--d2-unique);
+}
+
+.altar-search-row {
+  display: flex;
+}
+
+.altar-search-trigger {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #070605;
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 13.5px;
   text-align: left;
   transition: border-color var(--transition-fast), color var(--transition-fast);
 }
 
-.launchpad-search-trigger:hover {
-  border-color: var(--border-active);
+.altar-search-trigger:hover {
+  border-color: var(--d2-unique-bright);
   color: var(--text-primary);
 }
 
-.trigger-placeholder {
+.altar-search-icon {
+  color: var(--d2-unique);
+}
+
+.altar-search-text {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.trigger-kbd {
-  padding: 1px 6px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--semantic-highlight);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+.altar-kbd {
+  padding: 2px 8px;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--d2-unique-bright);
+  background: #1a1510;
+  border: 1px solid var(--border-gold);
+  border-radius: 2px;
 }
 
-.chronicle-mini {
+.hot-jumps-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
 
-.chronicle-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
+.hot-jumps-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--d2-unique);
+}
+
+.hot-jump-chip {
+  padding: 3px 9px;
   font-size: 12px;
   color: var(--text-secondary);
-  background: var(--bg-surface-elevated);
+  background: rgba(18, 14, 11, 0.9);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.hot-jump-chip:hover {
+  border-color: var(--d2-unique);
+  color: var(--d2-unique-bright);
+  background: #221b14;
+}
+
+/* 2. Horadric Live Stash Strip */
+.stash-tray-card {
+  background: linear-gradient(180deg, #14100c 0%, #0c0a08 100%);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--plate-shadow);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stash-tray-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.tray-heading {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--d2-craft);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tray-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.stash-tray-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tray-stat-pill {
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+}
+
+.tray-stat-pill--ready {
+  color: var(--d2-set);
+  background: rgba(40, 217, 62, 0.12);
+  border: 1px solid rgba(40, 217, 62, 0.45);
+}
+
+.tray-stat-pill--almost {
+  color: var(--d2-rare);
+  background: rgba(240, 220, 90, 0.1);
+  border: 1px solid rgba(240, 220, 90, 0.38);
+}
+
+.tray-open-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--d2-unique);
+}
+
+.tray-open-link:hover {
+  color: var(--d2-unique-bright);
+  text-decoration: underline;
+}
+
+.mini-rune-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+
+@media (min-width: 640px) {
+  .mini-rune-strip {
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+  }
+}
+
+.mini-rune-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 3px;
+  background: #090806;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  transition: border-color var(--transition-fast), color var(--transition-fast);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
-.chronicle-pill:hover {
+.mini-rune-cell:hover {
+  background: #1a1510;
+  border-color: var(--border-gold);
+}
+
+.mini-rune-cell.owned {
+  background: linear-gradient(180deg, rgba(240, 142, 44, 0.2) 0%, rgba(36, 24, 12, 0.85) 100%);
+  border-color: var(--d2-craft);
+  box-shadow: inset 0 0 8px rgba(240, 142, 44, 0.2);
+}
+
+.mini-rune-cell.high.owned {
+  background: linear-gradient(180deg, rgba(212, 63, 47, 0.26) 0%, rgba(44, 18, 12, 0.9) 100%);
+  border-color: var(--crimson-bright);
+}
+
+.mini-rune-label {
+  font-size: 11px;
+  font-weight: 600;
   color: var(--text-primary);
-  border-color: var(--border-strong);
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
-.chronicle-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+.mini-rune-num {
+  font-size: 9.5px;
+  color: var(--text-muted);
 }
 
-.chronicle-dot--rune {
-  background: var(--semantic-craft);
-}
-
-.chronicle-dot--rw {
-  background: var(--semantic-group);
-}
-
-.launchpad-bucket {
+/* 3. Spotlight Strip */
+.spotlight-block {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-/* SKILL Section 3 Exact Responsive Breakpoints: <640px = 3 cols | 640–1023px = 4 cols | >=1024px = 5 cols */
-.launchpad-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.spotlight-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 
-@media (min-width: 640px) {
-  .launchpad-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+.spotlight-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 768px) {
+  .spotlight-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1024px) {
-  .launchpad-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px;
+@media (min-width: 1100px) {
+  .spotlight-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
-.launchpad-tile {
-  position: relative;
+.spotlight-plate {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
-  padding: 14px 8px 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  gap: 3px;
+  padding: 11px 10px;
+  background: var(--bg-tooltip);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--plate-shadow);
   text-align: center;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  transition: border-color var(--transition-fast), transform var(--transition-fast);
 }
 
-.launchpad-tile:hover {
-  background: var(--bg-surface-hover);
-  border-color: var(--border-strong);
+.spotlight-plate:hover {
+  border-color: var(--d2-unique);
 }
 
-.tile-well {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  background: var(--bg-media-well);
+.spotlight-plate--ready {
+  border-color: rgba(40, 217, 62, 0.5);
+}
+
+.sp-top {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.sp-name {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--d2-unique);
+}
+
+.sp-meta {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.sp-chant {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--d2-craft);
+  margin-top: 2px;
+}
+
+.sp-bases {
+  font-size: 11px;
+  color: var(--d2-socket);
+}
+
+/* 4. Two-Wing Horadric Codex Directory */
+.codex-wings {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+@media (min-width: 900px) {
+  .codex-wings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.codex-wing {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tome-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tome-plaque {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  background: linear-gradient(90deg, #16120e 0%, #0e0c09 100%);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--bevel-inset);
+  text-align: left;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.tome-plaque:hover {
+  border-color: var(--border-gold);
+  background: linear-gradient(90deg, #211a13 0%, #14100c 100%);
+}
+
+.tome-sigil {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: #090806;
   border: 1px solid var(--border-subtle);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  color: var(--d2-unique);
 }
 
-.tile-well--gold,
-.tile-title--gold {
-  color: var(--semantic-highlight);
+.tome-sigil--craft {
+  color: var(--d2-craft);
 }
 
-.tile-well--craft,
-.tile-title--craft {
-  color: var(--semantic-craft);
+.tome-sigil--socket {
+  color: var(--d2-socket);
 }
 
-.tile-well--attr,
-.tile-title--attr {
-  color: var(--semantic-attribute);
+.tome-sigil--set {
+  color: var(--d2-set);
 }
 
-.tile-well--group,
-.tile-title--group {
-  color: var(--semantic-group);
+.tome-sigil--magic {
+  color: var(--d2-magic);
 }
 
-.tile-well--warn {
-  color: var(--semantic-warning);
+.tome-sigil--crimson {
+  color: var(--crimson-bright);
 }
 
-.tile-title--warn {
-  color: var(--semantic-highlight);
+.tome-sigil--rare {
+  color: var(--d2-rare);
 }
 
-.tile-well--danger {
-  color: var(--semantic-danger);
+.tome-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.tile-title--danger {
-  color: var(--text-primary);
+.tome-title {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--d2-unique-bright);
 }
 
-.tile-title {
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.tile-sub {
-  font-size: 11.5px;
+.tome-desc {
+  font-size: 12px;
   color: var(--text-secondary);
-  line-height: 1.35;
 }
 
-.tile-badge {
+.tome-count {
+  padding: 2px 8px;
+  font-family: var(--font-display);
   font-size: 11px;
-  color: var(--text-muted);
-  background: var(--bg-media-well);
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: #090806;
   border: 1px solid var(--border-subtle);
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  margin-top: auto;
+  border-radius: 2px;
+  white-space: nowrap;
 }
 
-@media (max-width: 639px) {
-  .tile-sub {
-    display: none;
-  }
-
-  .launchpad-tile {
-    padding: 12px 6px 10px;
-  }
-
-  .tile-title {
-    font-size: 12.5px;
-  }
-}
-
-.launchpad-hint {
+.desk-hint {
   font-size: 12px;
   color: var(--text-muted);
   text-align: center;

@@ -3,14 +3,12 @@
     <div class="container">
       <div class="view-topbar">
         <div>
-          <h1 class="obs-section-heading obs-section-heading--secondary">{{ t('bp.title') }}</h1>
+          <h1 class="obs-section-heading">{{ t('bp.title') }}</h1>
           <p class="obs-section-desc">{{ t('bp.desc') }}</p>
         </div>
-        <button type="button" class="hub-back-btn" @click="$emit('go-home')">
-          ← {{ t('brand.hub') }}
-        </button>
       </div>
 
+      <!-- Mode Tabs -->
       <div class="subcat-grid" role="tablist">
         <button
           type="button"
@@ -18,7 +16,8 @@
           :class="{ active: filters.bpTab === 'frames' }"
           @click="filters.bpTab = 'frames'"
         >
-          <span>⏱ {{ t('bp.tabFrames') }}</span>
+          <D2Icon name="breakpoints" :size="15" />
+          <span>{{ t('bp.tabFrames') }}</span>
         </button>
         <button
           type="button"
@@ -26,22 +25,25 @@
           :class="{ active: filters.bpTab === 'systems' }"
           @click="filters.bpTab = 'systems'"
         >
-          <span>✦ {{ t('bp.tabSystems') }}</span>
+          <D2Icon name="grimoire" :size="15" />
+          <span>{{ t('bp.tabSystems') }}</span>
         </button>
       </div>
 
       <template v-if="filters.bpTab === 'frames'">
+        <!-- 8-Class Sanctuary Roster Bar -->
         <div class="filter-panel">
-          <div class="chip-row">
+          <div class="class-roster">
             <button
               v-for="cls in classBreakpoints"
               :key="cls.id"
               type="button"
-              class="obs-chip"
+              class="class-plaque"
               :class="{ active: filters.bpClass === cls.id }"
               @click="filters.bpClass = cls.id"
             >
-              {{ cls.name[langKey] }}
+              <span class="class-name">{{ cls.name[langKey] }}</span>
+              <span v-if="cls.badge" class="scope-badge">{{ cls.badge }}</span>
             </button>
           </div>
           <p class="class-note">{{ activeClass.note[langKey] }}</p>
@@ -64,7 +66,7 @@
                   :class="{ 'obs-row--diff': isTarget('fcr', row.pct) }"
                 >
                   <td class="pct-col">
-                    {{ row.pct }}%
+                    <span>{{ row.pct }}%</span>
                     <span v-if="isTarget('fcr', row.pct)" class="scope-badge">{{ t('bp.targetBadge') }}</span>
                   </td>
                   <td>{{ row.frames }} f</td>
@@ -89,7 +91,7 @@
                   :class="{ 'obs-row--diff': isTarget('fhr', row.pct) }"
                 >
                   <td class="pct-col">
-                    {{ row.pct }}%
+                    <span>{{ row.pct }}%</span>
                     <span v-if="isTarget('fhr', row.pct)" class="scope-badge">{{ t('bp.targetBadge') }}</span>
                   </td>
                   <td>{{ row.frames }} f</td>
@@ -147,7 +149,7 @@
             class="zero-reset-btn"
             @click="$emit('view-colossal-jewels')"
           >
-            💎 {{ t('charms.cat.colossal-jewel') }} →
+            {{ t('charms.cat.colossal-jewel') }} →
           </button>
         </div>
       </template>
@@ -159,16 +161,16 @@
 import { computed } from 'vue'
 import { classBreakpoints, newSystemsHighlights } from '../data/breakpointsAndEndgame.js'
 import { useI18n } from '../composables/useI18n.js'
+import D2Icon from './D2Icon.vue'
 
 const { filters } = defineProps({
   filters: { type: Object, required: true },
 })
 
-defineEmits(['go-home', 'view-colossal-jewels'])
+defineEmits(['view-colossal-jewels'])
 
 const { t, langKey } = useI18n()
 
-// Critical meta thresholds highlighted via `--semantic-diff-bg`
 const META_TARGETS = {
   warlock: { fcr: [75, 125], fhr: [56, 86], fbr: [32, 52] },
   sorceress: { fcr: [63, 105], fhr: [60, 86], fbr: [48] },
@@ -190,17 +192,57 @@ function isTarget(stat, pct) {
 </script>
 
 <style scoped>
+.class-roster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (min-width: 640px) {
+  .class-roster {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.class-plaque {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #100d0a;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.class-plaque:hover {
+  border-color: var(--border-gold);
+  color: var(--text-primary);
+}
+
+.class-plaque.active {
+  background: linear-gradient(180deg, #2b1d14 0%, #17100b 100%);
+  border-color: var(--d2-unique);
+  color: var(--d2-unique-bright);
+  box-shadow: inset 0 -2px 0 var(--crimson-seal);
+}
+
 .class-note {
   font-size: 13px;
   color: var(--text-secondary);
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--border-subtle);
 }
 
 .bp-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
+  gap: 14px;
 }
 
 @media (min-width: 768px) {
@@ -210,26 +252,28 @@ function isTarget(stat, pct) {
 }
 
 .bp-card-head {
-  padding: 9px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--semantic-highlight);
-  background: var(--bg-surface-elevated);
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 10px 14px;
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--d2-unique-bright);
+  background: linear-gradient(180deg, #211912 0%, #14100b 100%);
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .pct-col {
-  font-weight: 600;
-  color: var(--semantic-craft);
+  font-weight: 700;
+  color: var(--d2-craft);
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
 .sys-body {
-  padding: 12px 14px;
+  padding: 13px 16px;
   font-size: 13.5px;
   color: var(--text-secondary);
+  line-height: 1.6;
 }
 
 .systems-bridge {

@@ -3,18 +3,17 @@
     <div class="container">
       <div class="view-topbar">
         <div>
-          <h1 class="obs-section-heading obs-section-heading--secondary">{{ t('matcher.title') }}</h1>
+          <h1 class="obs-section-heading">{{ t('matcher.title') }}</h1>
           <p class="obs-section-desc">{{ t('matcher.desc') }}</p>
         </div>
-        <button type="button" class="hub-back-btn" @click="$emit('go-home')">
-          ← {{ t('brand.hub') }}
-        </button>
       </div>
 
-      <div class="filter-panel matcher-panel">
+      <!-- Horadric Stash Vault Grid -->
+      <div class="filter-panel matcher-vault">
         <div class="matcher-head">
           <span class="matcher-counter tabular-nums">
-            {{ t('matcher.selectedCount', { count: ownedRunes.size }) }}
+            <D2Icon name="stash" :size="15" />
+            <span>{{ t('matcher.selectedCount', { count: ownedRunes.size }) }}</span>
           </span>
 
           <div class="chip-row">
@@ -33,7 +32,7 @@
           </div>
         </div>
 
-        <!-- 33 Rune Stash Grid -->
+        <!-- 33 Carved Rune Stones Vault -->
         <div class="stash-grid">
           <button
             v-for="r in runes"
@@ -42,11 +41,18 @@
             class="stash-tile"
             :class="{ selected: ownedRunes.has(r.name), high: r.tier === 'high' }"
             :aria-pressed="ownedRunes.has(r.name)"
+            @mouseenter="showRuneTooltip($event, r)"
+            @mousemove="moveTooltip($event)"
+            @mouseleave="hideTooltip"
             @click="$emit('toggle-rune', r.name)"
           >
-            <span class="stash-idx tabular-nums">#{{ String(r.id).padStart(2, '0') }}</span>
-            <span class="stash-name">{{ isZH ? r.nameTW : r.name }}</span>
-            <span v-if="isZH" class="stash-code">{{ r.name }}</span>
+            <RuneStoneIcon :rune-id="r.id" :tier="r.tier" :owned="ownedRunes.has(r.name)" :size="26" />
+            <div class="stash-copy">
+              <span class="stash-name">{{ isZH ? r.nameTW : r.name }}</span>
+              <span class="stash-sub tabular-nums">
+                #{{ String(r.id).padStart(2, '0') }}<template v-if="isZH"> · {{ r.name }}</template>
+              </span>
+            </div>
           </button>
         </div>
       </div>
@@ -59,7 +65,8 @@
           :class="{ active: resultTab === 'craftable' }"
           @click="resultTab = 'craftable'"
         >
-          ✓ {{ t('matcher.tabCraftable', { count: results.craftable.length }) }}
+          <D2Icon name="weapon" :size="15" />
+          <span>{{ t('matcher.tabCraftable', { count: results.craftable.length }) }}</span>
         </button>
         <button
           type="button"
@@ -67,7 +74,8 @@
           :class="{ active: resultTab === 'almost' }"
           @click="resultTab = 'almost'"
         >
-          ⚡ {{ t('matcher.tabAlmost', { count: results.almostReady.length }) }}
+          <D2Icon name="sunder" :size="15" />
+          <span>{{ t('matcher.tabAlmost', { count: results.almostReady.length }) }}</span>
         </button>
       </div>
 
@@ -75,37 +83,54 @@
         <p class="zero-state-desc">{{ t('matcher.emptyPick') }}</p>
       </div>
 
+      <!-- Craftable Now Plates -->
       <div v-else-if="resultTab === 'craftable'">
-        <div v-if="results.craftable.length > 0" class="match-cards">
+        <div v-if="results.craftable.length > 0" class="d2-plate-grid">
           <article
             v-for="rw in results.craftable"
             :key="rw.id"
-            class="match-card match-card--ready"
+            class="d2-item-plate d2-item-plate--craftable"
+            @mouseenter="showRunewordTooltip($event, rw)"
+            @mousemove="moveTooltip($event)"
+            @mouseleave="hideTooltip"
           >
-            <div class="match-top">
+            <div class="d2-plate-head">
               <button
                 type="button"
-                class="match-title-link"
+                class="match-plate-title"
                 @click="$emit('jump-runeword', rw.name)"
               >
-                {{ isZH ? `${rw.nameTW} (${rw.name})` : `${rw.name} (${rw.nameTW})` }} →
+                {{ isZH ? rw.nameTW : rw.name }}
               </button>
-              <span class="match-meta tabular-nums">{{ rw.sockets }}S · Lv {{ rw.level }}</span>
+              <span class="d2-item-en">{{ isZH ? rw.name : rw.nameTW }}</span>
+              <div class="d2-item-basetype tabular-nums">
+                {{ rw.sockets }}S · {{ rw.itemTypes[langKey].join(' / ') }} · Lv {{ rw.level }}
+              </div>
+              <div class="d2-rune-chant">'{{ rw.runes.join('') }}'</div>
+
+              <div class="token-strip match-strip">
+                <button
+                  v-for="(rn, idx) in rw.runes"
+                  :key="`${rw.id}-${rn}-${idx}`"
+                  type="button"
+                  class="rune-badge-btn rune-badge-btn--owned"
+                  @mouseenter.stop="showRuneTooltip($event, rn)"
+                  @mousemove.stop="moveTooltip($event)"
+                  @mouseleave.stop="hideTooltip"
+                  @click="$emit('inspect-rune', rn)"
+                >
+                  {{ isZH ? `${runeTW(rn)} (${rn})` : rn }}
+                </button>
+              </div>
             </div>
 
-            <div class="token-strip">
-              <button
-                v-for="(rn, idx) in rw.runes"
-                :key="`${rw.id}-${rn}-${idx}`"
-                type="button"
-                class="rune-badge-btn"
-                @click="$emit('inspect-rune', rn)"
-              >
-                {{ rn }}
-              </button>
+            <div class="d2-plate-mods">
+              <StatLine
+                v-for="(p, pIdx) in rw.properties[langKey].slice(0, 5)"
+                :key="pIdx"
+                :text="p"
+              />
             </div>
-
-            <p class="match-bases">{{ rw.itemTypes[langKey].join(' · ') }}</p>
           </article>
         </div>
         <div v-else class="zero-state">
@@ -113,40 +138,62 @@
         </div>
       </div>
 
+      <!-- 1-Rune-Away Plates -->
       <div v-else>
-        <div v-if="results.almostReady.length > 0" class="match-cards">
+        <div v-if="results.almostReady.length > 0" class="d2-plate-grid">
           <article
             v-for="entry in results.almostReady"
             :key="entry.runeword.id"
-            class="match-card match-card--almost"
+            class="d2-item-plate"
+            @mouseenter="showRunewordTooltip($event, entry.runeword)"
+            @mousemove="moveTooltip($event)"
+            @mouseleave="hideTooltip"
           >
-            <div class="match-top">
+            <div class="d2-plate-toolbar">
+              <span class="missing-pill">
+                {{ t('matcher.missingOne', { rune: isZH ? `${runeTW(entry.missingRune)} ${entry.missingRune}` : entry.missingRune }) }}
+              </span>
+              <span class="tabular-nums">{{ entry.runeword.sockets }}S · Lv {{ entry.runeword.level }}</span>
+            </div>
+
+            <div class="d2-plate-head">
               <button
                 type="button"
-                class="match-title-link"
+                class="match-plate-title"
                 @click="$emit('jump-runeword', entry.runeword.name)"
               >
-                {{ isZH ? `${entry.runeword.nameTW} (${entry.runeword.name})` : entry.runeword.name }} →
+                {{ isZH ? entry.runeword.nameTW : entry.runeword.name }}
               </button>
-              <span class="missing-pill">
-                {{ t('matcher.missingOne', { rune: entry.missingRune }) }}
-              </span>
+              <span class="d2-item-en">{{ isZH ? entry.runeword.name : entry.runeword.nameTW }}</span>
+              <div class="d2-item-basetype">{{ entry.runeword.itemTypes[langKey].join(' / ') }}</div>
+
+              <div class="token-strip match-strip">
+                <button
+                  v-for="(rn, idx) in entry.runeword.runes"
+                  :key="`${entry.runeword.id}-${rn}-${idx}`"
+                  type="button"
+                  class="rune-badge-btn"
+                  :class="{
+                    'rune-badge-btn--owned': ownedRunes.has(rn),
+                    'rune-badge-btn--missing': !ownedRunes.has(rn),
+                  }"
+                  @mouseenter.stop="showRuneTooltip($event, rn)"
+                  @mousemove.stop="moveTooltip($event)"
+                  @mouseleave.stop="hideTooltip"
+                  @click="$emit('inspect-rune', rn)"
+                >
+                  {{ isZH ? `${runeTW(rn)} (${rn})` : rn }}
+                </button>
+              </div>
             </div>
 
-            <div class="token-strip">
-              <button
-                v-for="(rn, idx) in entry.runeword.runes"
-                :key="`${entry.runeword.id}-${rn}-${idx}`"
-                type="button"
-                class="rune-badge-btn"
-                :class="{ 'rune-badge-btn--missing': !ownedRunes.has(rn) }"
-                @click="$emit('inspect-rune', rn)"
-              >
-                {{ rn }}
-              </button>
+            <div class="d2-plate-mods">
+              <StatLine
+                v-for="(p, pIdx) in entry.runeword.properties[langKey].slice(0, 4)"
+                :key="pIdx"
+                :text="p"
+              />
             </div>
-
-            <p class="match-bases">{{ entry.runeword.itemTypes[langKey].join(' · ') }}</p>
           </article>
         </div>
         <div v-else class="zero-state">
@@ -161,20 +208,30 @@
 import { ref } from 'vue'
 import { runes } from '../data/runes.js'
 import { useI18n } from '../composables/useI18n.js'
+import { useGameTooltip } from '../composables/useGameTooltip.js'
+import RuneStoneIcon from './RuneStoneIcon.vue'
+import D2Icon from './D2Icon.vue'
+import StatLine from './StatLine.vue'
 
-const { ownedRunes, results } = defineProps({
+defineProps({
   ownedRunes: { type: Object, required: true },
   results: { type: Object, required: true },
 })
 
-defineEmits(['go-home', 'toggle-rune', 'preset', 'inspect-rune', 'jump-runeword'])
+defineEmits(['toggle-rune', 'preset', 'inspect-rune', 'jump-runeword'])
 
 const { t, isZH, langKey } = useI18n()
+const { showRuneTooltip, showRunewordTooltip, moveTooltip, hideTooltip } = useGameTooltip()
 const resultTab = ref('craftable')
+const runeByName = new Map(runes.map((r) => [r.name, r]))
+
+function runeTW(name) {
+  return runeByName.get(name)?.nameTW ?? name
+}
 </script>
 
 <style scoped>
-.matcher-panel {
+.matcher-vault {
   gap: 12px;
 }
 
@@ -187,9 +244,13 @@ const resultTab = ref('craftable')
 }
 
 .matcher-counter {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--semantic-craft);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--d2-craft);
 }
 
 .stash-grid {
@@ -204,7 +265,7 @@ const resultTab = ref('craftable')
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1100px) {
   .stash-grid {
     grid-template-columns: repeat(11, minmax(0, 1fr));
   }
@@ -212,115 +273,83 @@ const resultTab = ref('craftable')
 
 .stash-tile {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 6px 8px;
-  background: var(--bg-media-well);
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px;
+  background: #090806;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   text-align: left;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .stash-tile:hover {
-  background: var(--bg-surface-hover);
-  border-color: var(--border-strong);
+  background: #1c1610;
+  border-color: var(--border-gold);
 }
 
 .stash-tile.selected {
-  background: rgba(232, 146, 73, 0.16);
-  border-color: var(--semantic-craft);
+  background: linear-gradient(180deg, rgba(240, 142, 44, 0.2) 0%, rgba(30, 20, 10, 0.9) 100%);
+  border-color: var(--d2-craft);
 }
 
 .stash-tile.high.selected {
-  background: rgba(255, 107, 107, 0.16);
-  border-color: var(--semantic-danger);
+  background: linear-gradient(180deg, rgba(212, 63, 47, 0.25) 0%, rgba(40, 16, 12, 0.9) 100%);
+  border-color: var(--crimson-bright);
 }
 
-.stash-idx {
-  font-size: 10.5px;
-  color: var(--text-muted);
+.stash-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
 }
 
 .stash-name {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.stash-code {
-  font-size: 11px;
-  color: var(--text-secondary);
+.stash-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
-.match-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 10px;
+.match-plate-title {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--d2-unique);
 }
 
-.match-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.match-card--ready {
-  border-left: 3px solid var(--semantic-group);
-}
-
-.match-card--almost {
-  border-left: 3px solid var(--semantic-warning);
-}
-
-.match-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.match-title-link {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--semantic-highlight);
-  text-align: left;
-}
-
-.match-title-link:hover {
+.match-plate-title:hover {
+  color: var(--d2-unique-bright);
   text-decoration: underline;
 }
 
-.match-meta {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  white-space: nowrap;
+.match-strip {
+  margin-top: 6px;
+  justify-content: center;
 }
 
 .missing-pill {
   font-size: 11px;
-  font-weight: 600;
-  color: var(--semantic-danger);
-  background: rgba(255, 107, 107, 0.12);
-  border: 1px solid rgba(255, 107, 107, 0.4);
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  white-space: nowrap;
+  font-weight: 700;
+  color: var(--d2-danger);
+  background: rgba(226, 76, 76, 0.12);
+  border: 1px solid rgba(226, 76, 76, 0.45);
+  padding: 1px 7px;
+  border-radius: 2px;
 }
 
 .rune-badge-btn--missing {
-  color: var(--semantic-danger);
-  background: rgba(255, 107, 107, 0.1);
-  border: 1px dashed rgba(255, 107, 107, 0.5);
-}
-
-.match-bases {
-  font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--d2-danger);
+  background: rgba(226, 76, 76, 0.1);
+  border: 1px dashed rgba(226, 76, 76, 0.6);
 }
 </style>

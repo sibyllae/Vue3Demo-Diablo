@@ -3,21 +3,15 @@
     <div class="container">
       <div class="view-topbar">
         <div>
-          <h1 class="obs-section-heading obs-section-heading--secondary">{{ t('trans.title') }}</h1>
+          <h1 class="obs-section-heading">{{ t('trans.title') }}</h1>
           <p class="obs-section-desc">{{ t('trans.desc') }}</p>
         </div>
-        <button type="button" class="hub-back-btn" @click="$emit('go-home')">
-          ← {{ t('brand.hub') }}
-        </button>
       </div>
 
       <div class="filter-panel">
         <div class="filter-search-row">
           <div class="filter-input-wrap">
-            <svg class="filter-input-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M21 21l-4.35-4.35" />
-            </svg>
+            <D2Icon name="search" :size="15" class="filter-input-icon" />
             <input
               v-model="filters.transQ"
               type="search"
@@ -76,7 +70,6 @@
         </div>
       </div>
 
-      <!-- Delta-Only Highlighted Reference Table (SKILL Section 4.G) -->
       <div v-if="filteredRows.length > 0" class="obs-table-wrap">
         <table class="obs-table tabular-nums">
           <thead>
@@ -97,11 +90,14 @@
                 'obs-row--diff': row.changed,
                 'row-pulsing': pulsedSlug === row.id,
               }"
+              @mouseenter="onRowHover($event, row)"
+              @mousemove="moveTooltip($event)"
+              @mouseleave="hideTooltip"
             >
               <td>
                 <span class="legacy-badge">{{ t(`trans.cat.${row.category}`) }}</span>
               </td>
-              <td class="col-d2r">
+              <td class="col-d2r" :class="`col-d2r--${row.category}`">
                 {{ row.d2rTW }}
                 <span v-if="row.changed" class="diff-dot" title="Changed in D2R">Δ</span>
               </td>
@@ -115,7 +111,7 @@
                   class="table-jump-link"
                   @click="$emit('navigate-link', row.link)"
                 >
-                  前往 →
+                  檢視 →
                 </button>
               </td>
             </tr>
@@ -137,15 +133,18 @@
 import { computed } from 'vue'
 import { translationEntries } from '../data/translations.js'
 import { useI18n } from '../composables/useI18n.js'
+import { useGameTooltip } from '../composables/useGameTooltip.js'
+import D2Icon from './D2Icon.vue'
 
 const { filters, pulsedSlug = '' } = defineProps({
   filters: { type: Object, required: true },
   pulsedSlug: { type: String, default: '' },
 })
 
-defineEmits(['go-home', 'navigate-link'])
+defineEmits(['navigate-link'])
 
 const { t, langKey } = useI18n()
+const { showRuneTooltip, showRunewordTooltip, moveTooltip, hideTooltip } = useGameTooltip()
 
 const categoryChips = [
   { value: 'all', labelKey: 'trans.cat.all' },
@@ -156,6 +155,15 @@ const categoryChips = [
   { value: 'set', labelKey: 'trans.cat.set' },
   { value: 'term', labelKey: 'trans.cat.term' },
 ]
+
+function onRowHover(event, row) {
+  if (row.category === 'runeword') {
+    showRunewordTooltip(event, row.en)
+  } else if (row.category === 'rune') {
+    const cleanRune = row.en.replace(/\s*Rune$/i, '')
+    showRuneTooltip(event, cleanRune)
+  }
+}
 
 const filteredRows = computed(() => {
   const q = filters.transQ.trim().toLowerCase()
@@ -187,24 +195,43 @@ function resetFilters() {
 
 <style scoped>
 .col-d2r {
-  font-weight: 600;
-  color: var(--semantic-highlight);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--d2-unique);
   white-space: nowrap;
+}
+
+.col-d2r--set {
+  color: var(--d2-set);
+}
+
+.col-d2r--rune {
+  color: var(--d2-craft);
+}
+
+.col-d2r--base {
+  color: #c2bbb0;
+}
+
+.col-d2r--term {
+  color: var(--d2-magic);
 }
 
 .diff-dot {
   margin-left: 4px;
   font-size: 11px;
-  color: var(--semantic-warning);
+  color: var(--d2-rare);
 }
 
 .col-legacy {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
 }
 
 .col-en {
+  font-family: var(--font-display);
+  font-size: 12px;
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -217,16 +244,17 @@ function resetFilters() {
 .table-jump-link {
   margin-left: 8px;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--semantic-attribute);
+  font-weight: 700;
+  color: var(--d2-unique);
   white-space: nowrap;
 }
 
 .table-jump-link:hover {
+  color: var(--d2-unique-bright);
   text-decoration: underline;
 }
 
 .row-pulsing {
-  outline: 2px solid var(--border-active);
+  outline: 2px solid var(--d2-unique);
 }
 </style>
